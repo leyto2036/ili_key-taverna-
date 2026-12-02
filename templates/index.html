@@ -373,11 +373,11 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">{{ 'Свободных мест в зале (из 10)' if current_lang == 'ru' else ('Free seats in hall (of 10)' if current_lang == 'en' else 'Freie Plätze im Gastraum (von 10)') }}</label>
+                        <label for="inputIndoorFree" class="form-label small fw-bold">{{ 'Свободных мест в зале (из 10)' if current_lang == 'ru' else ('Free seats in hall (of 10)' if current_lang == 'en' else 'Freie Plätze im Gastraum (von 10)') }}</label>
                         <input type="number" class="form-control" id="inputIndoorFree" min="0" max="10" value="5">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">{{ 'Свободных мест на террасе (из 10)' if current_lang == 'ru' else ('Free seats on terrace (of 10)' if current_lang == 'en' else 'Freie Plätze auf der Terrasse (von 10)') }}</label>
+                        <label for="inputTerraceFree" class="form-label small fw-bold">{{ 'Свободных мест на террасе (из 10)' if current_lang == 'ru' else ('Free seats on terrace (of 10)' if current_lang == 'en' else 'Freie Plätze auf der Terrasse (von 10)') }}</label>
                         <input type="number" class="form-control" id="inputTerraceFree" min="0" max="10" value="5">
                     </div>
                     <button class="btn btn-warning w-100 fw-bold text-dark" onclick="saveTableSeats()">{{ 'Сохранить места' if current_lang == 'ru' else ('Save seats' if current_lang == 'en' else 'Plätze speichern') }}</button>
@@ -428,7 +428,7 @@
                         </button>
                     
 <div class="mb-3">
-    <label class="form-label small fw-bold text-dark d-block">{{ 'Способ получения / Bestellart' if current_lang == 'ru' else ('Order type / Bestellart' if current_lang == 'en' else 'Bestellart') }}</label>
+    <label for="modeDelivery" class="form-label small fw-bold text-dark d-block">{{ 'Способ получения / Bestellart' if current_lang == 'ru' else ('Order type / Bestellart' if current_lang == 'en' else 'Bestellart') }}</label>
     <div class="btn-group w-100" role="group">
         <input type="radio" class="btn-check" name="fulfillmentMode" id="modeDelivery" value="delivery" checked onchange="updateCartUI()">
         <label class="btn btn-outline-primary btn-sm fw-bold" for="modeDelivery">🚚 {{ t.delivery_info }}</label>
@@ -446,7 +446,7 @@
     <span id="cartWaitTimeBadge" class="badge bg-primary text-white">—</span>
 </div>
 <div class="mb-3">
-    <label class="form-label small fw-bold text-dark">{{ 'Онлайн-оплата / Zahlung' if current_lang == 'ru' else ('Payment / Zahlung' if current_lang == 'en' else 'Zahlung') }}</label>
+    <label for="paymentMethodSelect" class="form-label small fw-bold text-dark">{{ 'Онлайн-оплата / Zahlung' if current_lang == 'ru' else ('Payment / Zahlung' if current_lang == 'en' else 'Zahlung') }}</label>
     <select id="paymentMethodSelect" class="form-select form-select-sm">
         <option value="Online (Karte / Apple Pay / Google Pay)">{{ 'Онлайн-оплата (Karte / Apple Pay / Google Pay)' if current_lang == 'ru' else ('Online payment (Card / Apple Pay / Google Pay)' if current_lang == 'en' else 'Online-Zahlung (Karte / Apple Pay / Google Pay)') }}</option>
         <option value="PayPal">PayPal</option>
@@ -476,15 +476,15 @@
                     </div>
                     <form onsubmit="reserveTable(event)">
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">{{ t.date_label }}</label>
+                            <label for="resDate" class="form-label small fw-bold">{{ t.date_label }}</label>
                             <input type="date" class="form-control" required id="resDate">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">{{ t.time_label }}</label>
+                            <label for="resTime" class="form-label small fw-bold">{{ t.time_label }}</label>
                             <input type="time" class="form-control" required id="resTime">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">{{ t.persons_label }}</label>
+                            <label for="resPersons" class="form-label small fw-bold">{{ t.persons_label }}</label>
                             <input type="number" class="form-control" min="1" max="10" value="2" required id="resPersons">
                         </div>
                         <button type="submit" class="btn btn-warning w-100 fw-bold text-dark py-2">{{ t.reserve_submit }}</button>
@@ -694,15 +694,15 @@
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-12">
-                        <label class="form-label small fw-bold mb-1">Имя клиента (опционально)</label>
+                        <label for="mockCustomerName" class="form-label small fw-bold mb-1">Имя клиента (опционально)</label>
                         <input type="text" id="mockCustomerName" class="form-control form-control-sm" placeholder="Gast / Kunde">
                     </div>
                     <div class="col-7">
-                        <label class="form-label small fw-bold mb-1">Карта (тест-заглушка)</label>
+                        <label for="mockCardNumber" class="form-label small fw-bold mb-1">Карта (тест-заглушка)</label>
                         <input type="text" id="mockCardNumber" class="form-control form-control-sm" value="4242 •••• •••• 4242">
                     </div>
                     <div class="col-5">
-                        <label class="form-label small fw-bold mb-1">Срок / CVC</label>
+                        <label for="mockCardExp" class="form-label small fw-bold mb-1">Срок / CVC</label>
                         <input type="text" id="mockCardExp" class="form-control form-control-sm" value="12/29 • 424">
                     </div>
                 </div>
@@ -839,15 +839,15 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">ФИО по документу (фиктивные)</label>
+                            <label for="mockIdName" class="form-label small fw-bold mb-1">ФИО по документу (фиктивные)</label>
                             <input type="text" id="mockIdName" class="form-control form-control-sm" value="Max Demo Muster">
                         </div>
                         <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">Дата рождения</label>
+                            <label for="mockIdDob" class="form-label small fw-bold mb-1">Дата рождения</label>
                             <input type="text" id="mockIdDob" class="form-control form-control-sm" value="14.03.1992">
                         </div>
                         <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">Номер паспорта / ID (заглушка)</label>
+                            <label for="mockIdNumber" class="form-label small fw-bold mb-1">Номер паспорта / ID (заглушка)</label>
                             <input type="text" id="mockIdNumber" class="form-control form-control-sm" value="DE-DEMO-849201">
                         </div>
                         <div class="form-check mt-2">

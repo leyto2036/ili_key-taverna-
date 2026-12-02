@@ -2245,3 +2245,37 @@ if (typeof window.updateCartUI === 'function' && !window.__tyCoreUpdateCartWrapp
         return res;
     };
 }
+
+
+/* === STRICT CART ARRAY SANITIZER AGAINST BOT UNAVAILABLE ITEMS (V3) === */
+function tySanitizeCartNow() {
+    if (typeof cart === 'undefined' || !Array.isArray(cart)) return false;
+    const setRef = window.__tyBotUnavailableSet;
+    if (!setRef || typeof setRef.size !== 'number' || setRef.size === 0) return false;
+    let removed = false;
+    for (let i = cart.length - 1; i >= 0; i--) {
+        const item = cart[i];
+        if (!item) continue;
+        if (typeof tyIsBlockedByBot === 'function' && tyIsBlockedByBot(item.name)) {
+            cart.splice(i, 1);
+            removed = true;
+        }
+    }
+    return removed;
+}
+
+if (typeof window.syncDishQtyBadges === 'function' && !window.__tySyncBadgesSanitized) {
+    window.__tySyncBadgesSanitized = true;
+    const _origSyncBadges = window.syncDishQtyBadges;
+    window.syncDishQtyBadges = function() {
+        tySanitizeCartNow();
+        return _origSyncBadges.apply(this, arguments);
+    };
+}
+
+setInterval(() => {
+    if (tySanitizeCartNow()) {
+        if (typeof updateCartUI === 'function') updateCartUI();
+        if (typeof syncDishQtyBadges === 'function') syncDishQtyBadges();
+    }
+}, 250);
