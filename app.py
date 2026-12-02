@@ -905,20 +905,37 @@ def _sync_menu_items_from_out_of_stock(out_items: list[str]) -> None:
 
 
 def _load_out_of_stock() -> list[str]:
+    merged: list[str] = []
+    seen: set[str] = set()
+
+    def _add_name(raw_name):
+        name = str(raw_name or "").strip()
+        if not name:
+            return
+        key = name.lower()
+        if key not in seen:
+            seen.add(key)
+            merged.append(name)
+
+    try:
+        unavailable = MenuItem.query.filter(MenuItem.is_available.is_(False)).order_by(MenuItem.id).all()
+        for m in unavailable:
+            _add_name(m.name)
+    except Exception:
+        pass
+
     path = os.path.join(app.instance_path, "out_of_stock.json")
     if os.path.isfile(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, list):
-                return [str(x).strip() for x in data if str(x).strip()]
+                for item in data:
+                    _add_name(item)
         except Exception:
             pass
-    try:
-        unavailable = [m.name.strip() for m in MenuItem.query.filter(MenuItem.is_available.is_(False)).order_by(MenuItem.id).all() if (m.name or "").strip()]
-        return unavailable
-    except Exception:
-        return []
+
+    return merged
 
 
 def _save_out_of_stock(items: list[str]) -> list[str]:

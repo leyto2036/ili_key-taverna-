@@ -1359,6 +1359,18 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) fetchTavernaAvailability();
     });
+
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+        let _oosDomTimer = null;
+        const _oosObserver = new MutationObserver(() => {
+            if (!_tavernaOutOfStock.length) return;
+            clearTimeout(_oosDomTimer);
+            _oosDomTimer = setTimeout(() => {
+                applyOutOfStockStateToDom(_tavernaOutOfStock);
+            }, 120);
+        });
+        _oosObserver.observe(document.body, { childList: true, subtree: true });
+    }
 });
 
 
