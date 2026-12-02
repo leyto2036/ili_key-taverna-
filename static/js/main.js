@@ -64,12 +64,18 @@ function updateCartUI() {
 
     let list = document.getElementById('cartItemsList');
     if (cart.length === 0) {
-        list.innerHTML = 'Ihr Warenkorb ist leer';
+        list.innerHTML = 'Добавьте блюда для заказа';
     } else {
-        list.innerHTML = cart.map(i => `
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span>${i.name} (x${i.qty})</span>
-                <strong>${(i.price * i.qty).toFixed(2)} €</strong>
+        list.innerHTML = cart.map((i, idx) => `
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="text-break">${i.name} (x${i.qty})</span>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <strong>${(i.price * i.qty).toFixed(2)} €</strong>
+                    <span class="cart-row-actions">
+                        <button type="button" class="cart-dec-btn" title="Уменьшить количество" onclick="event.stopPropagation(); if (typeof removeCartItem === 'function') removeCartItem(${idx}, false);">−</button>
+                        <button type="button" class="cart-del-btn" title="Удалить блюдо" onclick="event.stopPropagation(); if (typeof removeCartItem === 'function') removeCartItem(${idx}, true);">×</button>
+                    </span>
+                </div>
             </div>
         `).join('');
     }
@@ -1428,7 +1434,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const list = document.getElementById('cartItemsList');
         if (list) {
             if (targetCart.length === 0) {
-                list.innerHTML = yamasT('Ihr Warenkorb ist leer', 'Your cart is empty', 'Ваша корзина пуста');
+                list.innerHTML = yamasT('Добавьте блюда для заказа', 'Your cart is empty', 'Ваша корзина пуста');
             } else {
                 list.innerHTML = targetCart.map((i, idx) => `
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
@@ -1561,4 +1567,233 @@ function removeCartItem(index, removeWholeRow = true) {
         const wholeRow = btn.getAttribute('data-remove-whole') !== '0';
         removeCartItem(idx, wholeRow);
     });
+})();
+
+
+
+
+
+
+/* === TAVERNA MOBILE UX, PICKUP/WOLT SWAP, THEME BULB, BAR & CART CONTROLS === */
+function applyTavernaThemeMode(mode) {
+    const targetMode = mode === 'dark' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', targetMode);
+    document.body.classList.toggle('dark-theme', targetMode === 'dark');
+    document.body.classList.toggle('light-theme', targetMode === 'light');
+    try {
+        tavernaStorageSet('taverna_theme_mode', targetMode);
+    } catch (e) {}
+    const bulb = document.getElementById('themeBulbToggle');
+    if (bulb) {
+        bulb.textContent = targetMode === 'dark' ? '💡' : '🌙';
+        bulb.title = targetMode === 'dark' ? 'Включить светлую тему (День)' : 'Включить тёмную тему (Ночь)';
+    }
+}
+
+function toggleTavernaTheme() {
+    const current = document.body.getAttribute('data-theme') || 'light';
+    applyTavernaThemeMode(current === 'light' ? 'dark' : 'light');
+}
+
+function syncAllPositionCountersFromCart() {
+    const qtyByName = new Map();
+    if (Array.isArray(typeof cart !== 'undefined' ? cart : null)) {
+        cart.forEach((item) => {
+            const key = String(item.name || '').trim();
+            if (!key) return;
+            qtyByName.set(key, (qtyByName.get(key) || 0) + (Number(item.qty) || 0));
+        });
+    }
+
+    document.querySelectorAll('[data-dish-qty]').forEach((el) => {
+        const key = String(el.getAttribute('data-dish-qty') || '').trim();
+        const q = qtyByName.get(key) || 0;
+        el.textContent = String(q);
+        el.classList.toggle('is-empty', q === 0);
+    });
+}
+
+function mountBarPositionControls() {
+    const barCards = document.querySelectorAll('#neighborBarCards .bar-item-card');
+    barCards.forEach((card) => {
+        const body = card.querySelector('.card-body');
+        if (!body || body.querySelector('.bar-qty-slot')) return;
+
+        const titleEl = card.querySelector('h6, .card-title');
+        const rawTitle = (titleEl && titleEl.textContent ? titleEl.textContent : '').trim();
+        if (!rawTitle) return;
+        const fullName = rawTitle.startsWith('Bar:') ? rawTitle : `Bar: ${rawTitle}`;
+
+        let priceVal = 0;
+        card.querySelectorAll('.badge').forEach((b) => {
+            const txt = (b.textContent || '').trim();
+            if (txt.includes('€')) {
+                const parsed = parseFloat(txt.replace('€', '').replace(',', '.').trim());
+                if (!Number.isNaN(parsed)) priceVal = parsed;
+            }
+        });
+
+        const slot = document.createElement('div');
+        slot.className = 'dish-qty-slot bar-qty-slot';
+        slot.addEventListener('click', (ev) => ev.stopPropagation());
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'btn btn-sm btn-outline-secondary py-0 px-2 fw-bold';
+        minusBtn.textContent = '−';
+        minusBtn.title = '-1';
+        minusBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (typeof removeCartItem === 'function' && Array.isArray(cart)) {
+                const idx = cart.findIndex((i) => i.name === fullName || i.name === rawTitle);
+                if (idx !== -1) {
+                    removeCartItem(idx, false);
+                    syncAllPositionCountersFromCart();
+                }
+            }
+        });
+
+        const qtySpan = document.createElement('span');
+        qtySpan.className = 'dish-qty-big is-empty text-warning';
+        qtySpan.setAttribute('data-dish-qty', fullName);
+        qtySpan.textContent = '0';
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'btn btn-sm btn-outline-secondary py-0 px-2 fw-bold';
+        plusBtn.textContent = '+';
+        plusBtn.title = '+1';
+        plusBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (typeof addBarItemToCart === 'function') {
+                addBarItemToCart(fullName, priceVal, 8, Boolean(card.querySelector('.badge.bg-danger')));
+            } else if (typeof addToCart === 'function') {
+                addToCart(fullName, priceVal.toFixed(2));
+            }
+            setTimeout(syncAllPositionCountersFromCart, 30);
+        });
+
+        slot.appendChild(minusBtn);
+        slot.appendChild(qtySpan);
+        slot.appendChild(plusBtn);
+        body.appendChild(slot);
+    });
+
+    syncAllPositionCountersFromCart();
+}
+
+(function initTavernaUiControls() {
+    function runInit() {
+        let saved = null;
+        try {
+            saved = tavernaStorageGet('taverna_theme_mode');
+        } catch (e) {}
+        applyTavernaThemeMode(saved === 'dark' ? 'dark' : 'light');
+        mountBarPositionControls();
+
+        if (typeof updateCartUI === 'function' && !window.__tavernaCartCounterWrapped) {
+            window.__tavernaCartCounterWrapped = true;
+            const origUpdateCartUI = updateCartUI;
+            window.updateCartUI = function(...args) {
+                const res = origUpdateCartUI.apply(this, args);
+                const listEl = document.getElementById('cartItemsList');
+                if (listEl && Array.isArray(typeof cart !== 'undefined' ? cart : null) && cart.length === 0) {
+                    listEl.textContent = 'Добавьте блюда для заказа';
+                }
+                syncAllPositionCountersFromCart();
+                return res;
+            };
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runInit);
+    } else {
+        runInit();
+    }
+})();
+
+
+/* === BAR ITEM QTY HANDLER === */
+function adjustBarItemQty(btnEl, delta) {
+    const card = btnEl ? btnEl.closest('.bar-item-card') : null;
+    if (!card) return;
+    const titleEl = card.querySelector('h6, .card-title');
+    const rawTitle = (titleEl && titleEl.textContent ? titleEl.textContent : '').trim();
+    if (!rawTitle) return;
+    const fullName = rawTitle.startsWith('Bar:') ? rawTitle : `Bar: ${rawTitle}`;
+
+    let priceVal = 0;
+    card.querySelectorAll('.badge').forEach((b) => {
+        const txt = (b.textContent || '').trim();
+        if (txt.includes('€')) {
+            const parsed = parseFloat(txt.replace('€', '').replace(',', '.').trim());
+            if (!Number.isNaN(parsed)) priceVal = parsed;
+        }
+    });
+
+    if (delta > 0) {
+        if (typeof addBarItemToCart === 'function') {
+            addBarItemToCart(fullName, priceVal, 8, Boolean(card.querySelector('.badge.bg-danger')));
+        } else if (typeof addToCart === 'function') {
+            addToCart(fullName, priceVal.toFixed(2));
+        }
+    } else if (delta < 0 && typeof removeCartItem === 'function' && Array.isArray(cart)) {
+        const idx = cart.findIndex((i) => i.name === fullName || i.name === rawTitle);
+        if (idx !== -1) {
+            removeCartItem(idx, false);
+        }
+    }
+
+    setTimeout(() => {
+        const qtySpan = card.querySelector('[data-bar-qty]');
+        if (qtySpan && Array.isArray(cart)) {
+            const found = cart.find((i) => i.name === fullName || i.name === rawTitle);
+            const q = found ? (Number(found.qty) || 0) : 0;
+            qtySpan.textContent = String(q);
+            qtySpan.classList.toggle('is-empty', q === 0);
+        }
+        if (typeof syncAllPositionCountersFromCart === 'function') {
+            syncAllPositionCountersFromCart();
+        }
+    }, 40);
+}
+
+
+/* === KEEP DELIVERY FOLDER OPEN === */
+(function ensureDeliveryFolderOpen() {
+    function openFolder() {
+        const folder = document.getElementById('deliveryPartnersFolder');
+        if (folder) {
+            folder.setAttribute('open', '');
+            folder.open = true;
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', openFolder);
+    } else {
+        openFolder();
+    }
+})();
+
+
+/* === KEEP DELIVERY FOLDER ALWAYS OPEN === */
+(function keepDeliveryFolderOpen() {
+    function lockOpen() {
+        const folder = document.getElementById('deliveryPartnersFolder');
+        if (folder && !folder.open) {
+            folder.open = true;
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', lockOpen);
+    } else {
+        lockOpen();
+    }
+    document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('#deliveryPartnersFolder summary')) {
+            e.preventDefault();
+        }
+        setTimeout(lockOpen, 10);
+    }, true);
 })();

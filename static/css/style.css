@@ -789,3 +789,131 @@ body[data-theme="light"] #cartModal .modal-content div:not(.btn):not(.alert):not
     color: #0b0d10 !important;
     opacity: 1 !important;
 }
+
+/* === DELIVERY FOLDER, STANDALONE PICKUP & BAR QTY === */
+html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+}
+
+#stickyTopHeader {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+}
+
+.pickup-standalone-btn {
+    font-size: clamp(0.95rem, 2.4vw, 1.15rem) !important;
+    padding: 0.45rem 1.1rem !important;
+    border: 2px solid #fff3bf !important;
+    box-shadow: 0 0 18px rgba(255, 193, 7, 0.5) !important;
+}
+
+.delivery-folder {
+    position: relative;
+    display: inline-block;
+}
+
+.delivery-folder-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.42rem 0.85rem !important;
+    font-size: 0.88rem !important;
+}
+
+.delivery-folder-summary::-webkit-details-marker {
+    display: none;
+}
+
+.delivery-folder-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    background: #161922;
+    border: 1px solid rgba(255, 193, 7, 0.45);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    z-index: 1050;
+}
+
+body[data-theme="light"] .delivery-folder-items {
+    background: #ffffff;
+    border-color: rgba(11, 13, 16, 0.25);
+}
+
+.delivery-partner-tag {
+    padding: 0.3rem 0.65rem !important;
+    font-size: 0.82rem !important;
+    white-space: nowrap;
+}
+
+.theme-bulb-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid #ffc107;
+    background: #181b20;
+    color: #ffe066;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Тёмная и светлая базы */
+body[data-theme="dark"] {
+    background-color: #0b0d10 !important;
+    color: #ffffff !important;
+}
+
+body[data-theme="dark"] .card:not(#neighborBarSection .card),
+body[data-theme="dark"] #menuSection > div,
+body[data-theme="dark"] .modal-content,
+body[data-theme="dark"] .offcanvas {
+    background-color: #12151c !important;
+    color: #ffffff !important;
+}
+
+body[data-theme="light"] {
+    background-color: #ffffff !important;
+    color: #0b0d10 !important;
+}
+
+body[data-theme="light"] .card:not(#neighborBarSection .card),
+body[data-theme="light"] #menuSection > div,
+body[data-theme="light"] .modal-content,
+body[data-theme="light"] .offcanvas {
+    background-color: #ffffff !important;
+    color: #0b0d10 !important;
+}
+
+.bar-qty-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+
+/* === ALWAYS OPEN DELIVERY FOLDER & FULL PARTNER LABELS === */
+#deliveryPartnersFolder > .delivery-folder-items {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+#deliveryPartnersFolder .delivery-partner-tag {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    padding: 0.3rem 0.6rem !important;
+    font-size: 0.8rem !important;
+}
