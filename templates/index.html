@@ -117,10 +117,10 @@
                             <p class="text-muted small mb-3">{{ item.desc }}</p>
                         </div>
                         <div>
-                            <div class="dish-qty-slot" onclick="event.stopPropagation();">
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1)" title="-1">−</button>
-                                <span class="dish-qty-big is-empty" data-dish-qty="{{ item.name|e }}">0</span>
-                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" data-canonical-name="{{ item.name|e }}" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', 1)" title="+1">+</button>
+                            <div class="dish-qty-slot" data-ty-canon-name="{{ item.name|e }}" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" data-ty-canon-name="{{ item.name|e }}" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty" data-dish-qty="{{ item.name|e }}" data-ty-canon-name="{{ item.name|e }}">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" data-canonical-name="{{ item.name|e }}" data-ty-canon-name="{{ item.name|e }}" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', 1)" title="+1">+</button>
                                 <span class="dish-size-tag">1 Port.</span>
                             </div>
 
@@ -1030,9 +1030,12 @@
 <script>
 (function() {
   function applyOutOfStockList(outList) {
-    const outLower = (Array.isArray(outList) ? outList : [])
+    const listArr = Array.isArray(outList) ? outList : [];
+    const outLower = listArr
       .map(x => String(x || '').trim().toLowerCase())
       .filter(Boolean);
+    window.__tyBotUnavailableSet = new Set(outLower);
+    window.__tyOutOfStockNames = window.__tyBotUnavailableSet;
 
     const cards = document.querySelectorAll('.menu-item-card, .bar-item-card, [data-menu-item], .card');
     cards.forEach(card => {
