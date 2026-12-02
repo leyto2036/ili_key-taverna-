@@ -1093,6 +1093,10 @@ def menu_photos_page():
                 photos.append({"url": rel_url, "folder": item.get("folder", ""), "note": item.get("note", "")})
     return render_template("menu_photos_page.html", photos=photos, current_lang=session.get("lang", "de"))
 
+@app.get("/health")
+def health_check():
+    return jsonify({"ok": True, "service": "taverna"}), 200
+
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),

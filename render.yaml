@@ -1,16 +1,9 @@
-# Exported from Render on 2026-11-22T22:45:30Z
-version: "1"
-projects:
-  - name: My project
-    environments:
-      - name: Production
-        services:
-          - type: web
-            name: ili_key-taverna-
-            runtime: python
-            repo: https://github.com/leyto2036/ili_key-taverna-
-            plan: free
-            region: frankfurt
-            buildCommand: pip install -r requirements.txt
-            startCommand: gunicorn app:app
-            autoDeployTrigger: commit
+services:
+  - type: web
+    name: ili_key-taverna-
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt gunicorn
+    startCommand: bash -c "python3 staff_availability_bot.py & exec gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --threads 2 app:app"
+    autoDeploy: true
