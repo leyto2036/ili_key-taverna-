@@ -1980,3 +1980,146 @@ document.addEventListener('click', function(event) {
         }
     }
 }, true);
+
+
+/* === STRICT BOT-SIGNAL UNAVAILABILITY LOCK (TRANSLATION-PROOF) === */
+window.__tyLockedOutKeys = window.__tyLockedOutKeys instanceof Set ? window.__tyLockedOutKeys : new Set();
+
+function tyCanonicalKey(val) {
+    return String(val || '')
+        .replace(/^Bar:\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+function tyIsKeyUnavailable(keyOrEl) {
+    let raw = '';
+    if (typeof keyOrEl === 'string') {
+        raw = keyOrEl;
+    } else if (keyOrEl && keyOrEl.closest) {
+        const card = keyOrEl.closest('[data-canonical-name], .menu-item-card, .bar-item-card, .card');
+        if (card) {
+            if (card.dataset && card.dataset.canonicalName) {
+                raw = card.dataset.canonicalName;
+            } else {
+                const cap = card.querySelector('[data-canonical-name]');
+                if (cap && cap.dataset.canonicalName) {
+                    raw = cap.dataset.canonicalName;
+                } else {
+                    const h = card.querySelector('h5, h6, .card-title');
+                    if (h) raw = h.textContent || '';
+                }
+            }
+        }
+    }
+    const targetKey = tyCanonicalKey(raw);
+    if (!targetKey) return false;
+    for (const outKey of window.__tyLockedOutKeys) {
+        if (!outKey) continue;
+        if (targetKey === outKey || (outKey.length >= 3 && targetKey.includes(outKey))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function tySyncLockedUnavailableState(outList) {
+    const nextLocked = new Set();
+    (outList || []).forEach((item) => {
+        const k = tyCanonicalKey(item);
+        if (k) nextLocked.add(k);
+    });
+    window.__tyLockedOutKeys = nextLocked;
+    window.__tyOutOfStockNames = nextLocked;
+
+    // Если недоступная позиция попала в корзину — убираем её, пока не придёт сигнал возврата в наличии
+    if (Array.isArray(typeof cart !== 'undefined' ? cart : null) && cart.length > 0) {
+        let changed = false;
+        for (let i = cart.length - 1; i >= 0; i--) {
+            if (tyIsKeyUnavailable(cart[i].name)) {
+                cart.splice(i, 1);
+                changed = true;
+            }
+        }
+        if (changed) {
+            if (typeof saveCart === 'function') saveCart();
+            if (typeof updateCartUI === 'function') updateCartUI();
+            if (typeof syncAllPositionCountersFromCart === 'function') syncAllPositionCountersFromCart();
+        }
+    }
+
+    // Блокируем кнопки добавления на всех карточках, которые сейчас помечены недоступными
+    document.querySelectorAll('.menu-item-card, .bar-item-card, .card').forEach((card) => {
+        const locked = tyIsKeyUnavailable(card);
+        const addBtns = card.querySelectorAll(
+            'button[onclick*="changeDishQty"][onclick*=", 1)"], button[onclick*="addToCart"], button[onclick*="adjustBarItemQty"][onclick*=", 1)"], button[onclick*="addBarItemToCart"], .btn-add-cart'
+        );
+        addBtns.forEach((btn) => {
+            if (locked) {
+                btn.disabled = true;
+                btn.setAttribute('aria-disabled', 'true');
+                btn.classList.add('disabled', 'opacity-50');
+            } else {
+                btn.disabled = false;
+                btn.removeAttribute('aria-disabled');
+                btn.classList.remove('disabled', 'opacity-50');
+            }
+        });
+    });
+}
+
+(function installStrictBotAvailabilityEnforcement() {
+    if (typeof window.applyOutOfStockList === 'function' && !window.__tyWrappedApplyOut) {
+        window.__tyWrappedApplyOut = true;
+        const origApply = window.applyOutOfStockList;
+        window.applyOutOfStockList = function(list) {
+            const res = origApply.apply(this, arguments);
+            tySyncLockedUnavailableState(list || []);
+            return res;
+        };
+    }
+
+    // Перехват любых попыток увеличить/добавить недоступную позицию даже при включённом автопереводе
+    document.addEventListener('click', function(e) {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn) return;
+        const onclickAttr = btn.getAttribute('onclick') || '';
+        const isPlusOrAdd =
+            /changeDishQty\([^)]*,\s*1\s*\)/.test(onclickAttr) ||
+            /adjustBarItemQty\([^)]*,\s*1\s*\)/.test(onclickAttr) ||
+            /addToCart|addBarItemToCart|btn-add-cart/.test(onclickAttr) ||
+            btn.classList.contains('btn-add-cart');
+        if (!isPlusOrAdd) return;
+
+        if (tyIsKeyUnavailable(btn)) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') {
+                e.stopImmediatePropagation();
+            }
+            if (typeof yamasT === 'function') {
+                alert(yamasT('Dieser Artikel ist derzeit ausverkauft.', 'This item is currently sold out.', 'Это блюдо сейчас недоступно для заказа.'));
+            } else {
+                alert('Это блюдо сейчас недоступно для заказа.');
+            }
+        }
+    }, true);
+
+    // Наблюдаем за DOM: если автопереводчик браузера меняет разметку, повторно применяем блокировку
+    if (typeof MutationObserver !== 'undefined' && document.body && !window.__tyTranslateObserver) {
+        let scheduled = null;
+        window.__tyTranslateObserver = new MutationObserver(() => {
+            if (!window.__tyLockedOutKeys || window.__tyLockedOutKeys.size === 0) return;
+            clearTimeout(scheduled);
+            scheduled = setTimeout(() => {
+                tySyncLockedUnavailableState(Array.from(window.__tyLockedOutKeys));
+            }, 60);
+        });
+        window.__tyTranslateObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+    }
+})();
