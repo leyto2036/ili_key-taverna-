@@ -120,7 +120,7 @@
                             <div class="dish-qty-slot" onclick="event.stopPropagation();">
                                 <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1)" title="-1">−</button>
                                 <span class="dish-qty-big is-empty" data-dish-qty="{{ item.name|e }}">0</span>
-                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', 1)" title="+1">+</button>
+                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" data-canonical-name="{{ item.name|e }}" onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', 1)" title="+1">+</button>
                                 <span class="dish-size-tag">1 Port.</span>
                             </div>
 

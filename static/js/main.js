@@ -1903,3 +1903,80 @@ function isItemMarkedUnavailable(itemName) {
         };
     }
 })();
+
+
+/* === CAPTURE-PHASE UNAVAILABLE ITEM BLOCKER === */
+function normalizeMenuItemKey(val) {
+    return String(val || '')
+        .replace(/^Bar:\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+function isCanonicalUnavailable(nameOrEl) {
+    let rawName = '';
+    if (typeof nameOrEl === 'string') {
+        rawName = nameOrEl;
+    } else if (nameOrEl && nameOrEl.closest) {
+        const host = nameOrEl.closest('[data-canonical-name], .menu-item-card, .bar-item-card, .card');
+        if (host) {
+            if (host.dataset && host.dataset.canonicalName) {
+                rawName = host.dataset.canonicalName;
+            } else if (host.dataset && host.dataset.tyUnavailable === '1') {
+                return true;
+            } else {
+                const capBtn = host.querySelector('[data-canonical-name]');
+                if (capBtn && capBtn.dataset.canonicalName) {
+                    rawName = capBtn.dataset.canonicalName;
+                } else {
+                    const h = host.querySelector('h5, h6, .card-title');
+                    if (h) rawName = h.textContent || '';
+                }
+            }
+        }
+    }
+
+    const key = normalizeMenuItemKey(rawName);
+    if (!key) return false;
+
+    const setRef = window.__tyOutOfStockNames;
+    if (!setRef || typeof setRef.forEach !== 'function') return false;
+
+    let isOut = false;
+    setRef.forEach((item) => {
+        const outKey = normalizeMenuItemKey(item);
+        if (!outKey) return;
+        if (key === outKey || (outKey.length >= 3 && key.includes(outKey))) {
+            isOut = true;
+        }
+    });
+    return isOut;
+}
+
+document.addEventListener('click', function(event) {
+    const target = event.target;
+    if (!target || !target.closest) return;
+
+    const actionEl = target.closest(
+        'button[onclick*="changeDishQty"], button[onclick*="addToCart"], button[onclick*="adjustBarItemQty"], button[onclick*="addBarItemToCart"], .btn-add-cart'
+    );
+    if (!actionEl) return;
+
+    const txt = (actionEl.textContent || '').trim();
+    const isAddAction = txt.includes('+') || /add|hinzufügen|добав/i.test(txt) || actionEl.matches('button[onclick*="addToCart"], button[onclick*="addBarItemToCart"], .btn-add-cart');
+    if (!isAddAction) return;
+
+    if (isCanonicalUnavailable(actionEl)) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === 'function') {
+            event.stopImmediatePropagation();
+        }
+        if (typeof yamasT === 'function') {
+            alert(yamasT('Dieser Artikel ist derzeit ausverkauft.', 'This item is currently sold out.', 'Это блюдо сейчас недоступно для заказа.'));
+        } else {
+            alert('Это блюдо сейчас недоступно для заказа.');
+        }
+    }
+}, true);
