@@ -16,22 +16,95 @@ ALLOWED_USER_IDS = {
     if x.strip().lstrip("-").isdigit()
 }
 
+FALLBACK_MENU = [
+    "1. Tsatsiki", "2. Tirokafteri", "3. Piperies ke Elies", "4. Dolmadakia", "5. Gigantes",
+    "6. Kria Orektika (klein)", "7. Kria Orektika (groß)",
+    "11. Tiropitakia", "12. Melintzanes Kai Kolokithakia", "13. Florines Gemistes", "14. Gavros", "15. Kefalakia",
+    "21. Pita Gyros", "22. Pita Gyros Hähnchen", "23. Gyros", "24. Gyros Hähnchen", "25. Gyros-Calamari", "26. Gyros mit Metaxasauce",
+    "31. Suzukaki", "32. Bifteki", "33. Souvlaki", "34. Souvlaki Galopoula",
+    "35. Kalamaria", "36. Kalamaria Skaras", "37. Garides Sakaras", "38. Tsipoura", "39. Fischplatte (für 2 Personen)",
+    "41. Lachanika Tigania", "42. Lachanika Tigania Feta", "43. Calamari Gemisto", "44. Kotsi", "45. Kreas Panaristo (Kinderteller)",
+    "51. Mikri Salata", "52. Mikri Salata Feta", "53. Tomata", "54. Anguri", "55. Mikri Choriatiki", "56. Choriatiki", "57. Salata Galopoula",
+    "48. Pita", "49. Pita Knoblauch",
+    "61. Feta", "62. Feta Sagnaki",
+    "65. Jaogurti me Meli", "66. Pagoto", "67. Kadaifi", "68. Milfei",
+    "Orangensaft 0,2 l", "Kirschsaft 0,2 l", "Apfelsaft 0,2 l", "Cola 0,33 l", "Spezi 0,33 l", "Schorle 0,25 l", "Red Bull 0,25 l",
+    "Mineralwasser 0,25 l", "Mineralwasser 0,75 l",
+    "Helles 0,5 l", "Radler 0,5 l", "Dunkel / Weißbier 0,5 l", "Heineken 0,33 l", "Desperados 0,33 l",
+    "Weinschorle 0,4 l", "Weißwein Glas 0,2 l", "Rotwein Glas 0,2 l",
+    "Standard Shot", "Special Shot", "B52",
+    "Aperol Spritz", "Gin Tonic", "Hugo", "Vodka Limonade", "Wodka Red Bull", "Rum Cola", "Jack Cola",
+    "Whiskey (Standard, 4 cl)", "Whiskey (Premium, 4 cl)", "Wodka (Standard, 4 cl)", "Wodka (Premium, 4 cl)",
+    "Rum / Gin (Standard, 4 cl)", "Rum / Gin (Premium, 4 cl)",
+    "Cappuccino", "Griechischer Kaffee", "Latte Macchiato", "Tasse Kaffee", "Frappé",
+    "Espresso", "Freddo Espresso", "Freddo Cappuccino",
+]
+
 
 def tg_request(method: str, params: dict | None = None) -> dict:
     if not BOT_TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is not set")
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
-    data = urllib.parse.urlencode(params or {}).encode("utf-8")
+    payload = {}
+    for k, v in (params or {}).items():
+        payload[k] = json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v)
+    data = urllib.parse.urlencode(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, method="POST")
     with urllib.request.urlopen(req, timeout=35) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def send_message(chat_id: int | str, text: str) -> None:
+def send_message(chat_id: int | str, text: str, reply_markup: dict | None = None) -> None:
     try:
-        tg_request("sendMessage", {"chat_id": chat_id, "text": text})
+        params: dict = {"chat_id": chat_id, "text": text}
+        if reply_markup:
+            params["reply_markup"] = reply_markup
+        tg_request("sendMessage", params)
     except Exception as exc:
         print("Failed to send Telegram message:", exc)
+
+
+def edit_message(chat_id: int | str, message_id: int, text: str, reply_markup: dict | None = None) -> None:
+    try:
+        safe_text = (text or "")[:3900]
+        params: dict = {"chat_id": chat_id, "message_id": message_id, "text": safe_text}
+        if reply_markup is not None:
+            params["reply_markup"] = reply_markup
+        tg_request("editMessageText", params)
+    except urllib.error.HTTPError as exc:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", errors="ignore")
+        except Exception:
+            pass
+        if "message is not modified" in body.lower():
+            return
+        print(f"Failed to edit Telegram message ({exc.code}): {body or exc}")
+    except Exception as exc:
+        print("Failed to edit Telegram message:", exc)
+
+
+def answer_callback(callback_query_id: str, text: str = "") -> None:
+    try:
+        tg_request("answerCallbackQuery", {"callback_query_id": callback_query_id, "text": text[:180]})
+    except Exception:
+        pass
+
+
+def fetch_full_menu() -> list[dict]:
+    try:
+        url = f"{API_BASE_URL}/api/menu"
+        req = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("items"), list) and data["items"]:
+                return data["items"]
+    except Exception:
+        pass
+    return [
+        {"id": i + 1, "name": name, "price": "", "is_available": True}
+        for i, name in enumerate(FALLBACK_MENU)
+    ]
 
 
 def call_staff_api(action: str, item: str = "") -> dict:
@@ -64,6 +137,47 @@ def is_authorized(user_id: int | None) -> bool:
     return user_id in ALLOWED_USER_IDS
 
 
+def build_menu_page_keyboard(page: int = 0, page_size: int = 8) -> tuple[str, dict]:
+    menu = fetch_full_menu()
+    out_set = {x.strip().lower() for x in call_get_availability()}
+    total_pages = max(1, (len(menu) + page_size - 1) // page_size)
+    page = max(0, min(page, total_pages - 1))
+    start = page * page_size
+    chunk = menu[start:start + page_size]
+
+    lines = [f"Меню кухни и бара ({len(menu)} поз.) - стр. {page + 1}/{total_pages}:"]
+    rows: list[list[dict]] = []
+    for m in chunk:
+        name = str(m.get("name") or "")
+        item_id = m.get("id")
+        price = str(m.get("price") or "")
+        is_out = name.strip().lower() in out_set or (m.get("is_available") is False)
+        status_icon = "[НЕТ]" if is_out else "[OK]"
+        price_part = f" ({price} EUR)" if price else ""
+        lines.append(f"{status_icon} {name}{price_part}")
+        if is_out:
+            rows.append([{
+                "text": f"Вернуть: {name[:22]}",
+                "callback_data": f"i:{item_id}:{page}"[:60],
+            }])
+        else:
+            rows.append([{
+                "text": f"Отменить: {name[:22]}",
+                "callback_data": f"o:{item_id}:{page}"[:60],
+            }])
+
+    nav_row: list[dict] = []
+    if page > 0:
+        nav_row.append({"text": "<- Назад", "callback_data": f"p:{page - 1}"})
+    if page < total_pages - 1:
+        nav_row.append({"text": "Далее ->", "callback_data": f"p:{page + 1}"})
+    if nav_row:
+        rows.append(nav_row)
+    rows.append([{"text": "Снять все отмены (/clear)", "callback_data": f"c:{page}"}])
+
+    return "\n".join(lines), {"inline_keyboard": rows}
+
+
 def handle_message(msg: dict) -> None:
     chat = msg.get("chat") or {}
     chat_id = chat.get("id")
@@ -85,46 +199,106 @@ def handle_message(msg: dict) -> None:
     if cmd in ("/start", "/help"):
         send_message(
             chat_id,
-            "Управление наличием блюд и напитков (24/7):\n"
-            "/list — показать, чего сейчас нет в наличии\n"
-            "/out <Название> — отметить как «нет в наличии»\n"
-            "/in <Название> — вернуть позицию в наличие\n"
-            "/clear — очистить список недоступных позиций",
+            "24/7 Управление наличием (кухня и бар):\n"
+            "/menu - список всех позиций с кнопками отмены и снятия отмены\n"
+            "/out <Название или №> - отменить позицию (нет в наличии)\n"
+            "/in <Название или №> - снять отмену (вернуть в наличие)\n"
+            "/list - показать отмеченные позиции\n"
+            "/clear - снять все отмены",
         )
+        return
+
+    if cmd == "/menu":
+        txt, kb = build_menu_page_keyboard(0)
+        send_message(chat_id, txt, reply_markup=kb)
         return
 
     if cmd == "/list":
         items = call_get_availability()
         if not items:
-            send_message(chat_id, "Все позиции сейчас доступны к заказу.")
+            send_message(chat_id, "Отменённых позиций нет — всё меню доступно.")
         else:
-            send_message(chat_id, "Нет в наличии:\n• " + "\n• ".join(items))
+            send_message(chat_id, "Сейчас отменены (нет в наличии):\n- " + "\n- ".join(items))
         return
 
     if cmd == "/out":
         if not arg:
-            send_message(chat_id, "Укажите название позиции: /out Gyros Metaxa")
+            send_message(chat_id, "Укажите название или номер: /out 32 или /out Bifteki")
             return
         res = call_staff_api("mark_out", arg)
+        canon = res.get("item") or arg
         items = res.get("out_of_stock", [])
-        send_message(chat_id, f"Отмечено как «нет в наличии»: {arg}\nТекущий список: {', '.join(items) or 'пусто'}")
+        send_message(chat_id, f"Позиция отменена: {canon}\nОтменено всего: {len(items)}")
         return
 
     if cmd == "/in":
         if not arg:
-            send_message(chat_id, "Укажите название позиции: /in Gyros Metaxa")
+            send_message(chat_id, "Укажите название или номер: /in 32 или /in Bifteki")
             return
         res = call_staff_api("mark_in", arg)
+        canon = res.get("item") or arg
         items = res.get("out_of_stock", [])
-        send_message(chat_id, f"Возвращено в наличие: {arg}\nТекущий список: {', '.join(items) or 'все доступно'}")
+        send_message(chat_id, f"Отмена снята: {canon}\nОсталось отменённых: {len(items)}")
         return
 
     if cmd == "/clear":
         call_staff_api("clear")
-        send_message(chat_id, "Список недоступных позиций очищен — все блюда и напитки снова доступны.")
+        send_message(chat_id, "Все отмены сняты — все позиции кухни и бара снова доступны.")
         return
 
-    send_message(chat_id, "Неизвестная команда. Используйте /help.")
+    send_message(chat_id, "Неизвестная команда. Используйте /menu или /help.")
+
+
+def handle_callback(cq: dict) -> None:
+    cq_id = cq.get("id")
+    sender = cq.get("from") or {}
+    user_id = sender.get("id")
+    msg = cq.get("message") or {}
+    chat_id = (msg.get("chat") or {}).get("id")
+    message_id = msg.get("message_id")
+    data = str(cq.get("data") or "")
+
+    if not is_authorized(user_id):
+        if cq_id:
+            answer_callback(cq_id, "Доступ запрещён")
+        return
+
+    sep = ":" if ":" in data else "|"
+    parts = data.split(sep)
+    kind = parts[0] if parts else ""
+    page = int(parts[-1]) if len(parts) >= 2 and parts[-1].lstrip("-").isdigit() else 0
+
+    try:
+        if kind in ("pg", "p"):
+            txt, kb = build_menu_page_keyboard(page)
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, txt, reply_markup=kb)
+            if cq_id:
+                answer_callback(cq_id)
+        elif kind in ("out", "o") and len(parts) >= 2:
+            call_staff_api("mark_out", parts[1])
+            txt, kb = build_menu_page_keyboard(page)
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, txt, reply_markup=kb)
+            if cq_id:
+                answer_callback(cq_id, "Позиция отменена")
+        elif kind in ("in", "i") and len(parts) >= 2:
+            call_staff_api("mark_in", parts[1])
+            txt, kb = build_menu_page_keyboard(page)
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, txt, reply_markup=kb)
+            if cq_id:
+                answer_callback(cq_id, "Отмена снята")
+        elif kind in ("clr", "c"):
+            call_staff_api("clear")
+            txt, kb = build_menu_page_keyboard(page)
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, txt, reply_markup=kb)
+            if cq_id:
+                answer_callback(cq_id, "Все отмены сняты")
+    except Exception as exc:
+        if cq_id:
+            answer_callback(cq_id, f"Ошибка: {exc}")
 
 
 def main() -> None:
@@ -146,6 +320,12 @@ def main() -> None:
             if res.get("ok"):
                 for upd in res.get("result", []):
                     offset = int(upd["update_id"]) + 1
+                    if upd.get("callback_query"):
+                        try:
+                            handle_callback(upd["callback_query"])
+                        except Exception as e:
+                            print("Callback error:", e)
+                        continue
                     message = upd.get("message") or upd.get("edited_message")
                     if message:
                         try:
@@ -158,7 +338,7 @@ def main() -> None:
             print("Network error in bot polling:", e)
             time.sleep(3)
         except Exception as e:
-            print("Unexpected bot error:", e)
+            print("Unexpected error in bot loop:", e)
             time.sleep(3)
 
 

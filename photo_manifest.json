@@ -1,0 +1,672 @@
+{
+  "source_windows_path": "C:\\Users\\lucas\\OneDrive\\Desktop\\фото пр",
+  "source_wsl_path": "/mnt/c/Users/lucas/OneDrive/Desktop/фото пр",
+  "allowed_targets": [
+    "dedicated_page",
+    "bar",
+    "kitchen",
+    "main_mix",
+    "skip"
+  ],
+  "count": 94,
+  "items": [
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/bar-entrance-open-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/bar-facade-evening-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/bar-window-logo-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/hall-dining-area-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/hall-interior-wide-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/hall-table-setting-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/menu-drinks-part1-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/menu-drinks-part2-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/taverna-facade-alt-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/taverna-facade-evening-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/taverna-terrace-main-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/01_Сайту_и_Соцсетям/taverna-terrace-wide-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-02.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-03.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-04.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-05.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-06.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-07.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-08.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-09.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-10.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-11.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-12.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-13.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-14.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-atmosphere-15.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/bar-slot-machine-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/decor-aloe-pot-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/decor-bonsai-tray-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/decor-flowers-vase-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/family-highchair-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-arch-table-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-decor-alt-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-decor-lights-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-dining-alt-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-panel-lamp-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-table-topdown-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-tv-crop-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-tv-table-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/hall-wall-panel-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/taverna-terrace-angle-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/02_Детали_и_Резерв/taverna-terrace-reserve-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/03_Контакты_и_Инфо/bar-door-hours-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/03_Контакты_и_Инфо/bar-hours-sign-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/03_Контакты_и_Инфо/taverna-hours-sign-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "_Сортировка_Итог/03_Контакты_и_Инфо/taverna-sign-address-01.jpg",
+      "folder": "_Сортировка_Итог",
+      "target": "kitchen",
+      "page_slug": "gallery",
+      "note": "Итоговая сортировка кухни/зала"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9290.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9299.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9308.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9315.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9319.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9326.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9369.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9371.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9396.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9398.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9409.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Таверна атмосфера/_DSC9757.jpg",
+      "folder": "Таверна атмосфера",
+      "target": "dedicated_page",
+      "page_slug": "gallery",
+      "note": "Атмосфера таверны"
+    },
+    {
+      "file": "Цветы/_DSC9287.jpg",
+      "folder": "Цветы",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Декор и цветы"
+    },
+    {
+      "file": "Цветы/_DSC9696.jpg",
+      "folder": "Цветы",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Декор и цветы"
+    },
+    {
+      "file": "Цветы/_DSC9697.jpg",
+      "folder": "Цветы",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Декор и цветы"
+    },
+    {
+      "file": "бар атмосфера/_DSC9416.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9434.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9499.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9518.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9521.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9523.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9529.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9572.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9590.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9623.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9645.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9656.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9662.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9679.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "бар атмосфера/_DSC9724.jpg",
+      "folder": "бар атмосфера",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Атмосфера бара"
+    },
+    {
+      "file": "детское кресло таверна/_DSC9771.jpg",
+      "folder": "детское кресло таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Семейный комфорт и детское кресло"
+    },
+    {
+      "file": "игровые автоматы бар/_DSC9769.jpg",
+      "folder": "игровые автоматы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Игровая зона бара"
+    },
+    {
+      "file": "с улицы бар/_DSC9737.jpg",
+      "folder": "с улицы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Фасад и вход бара"
+    },
+    {
+      "file": "с улицы бар/_DSC9741.jpg",
+      "folder": "с улицы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Фасад и вход бара"
+    },
+    {
+      "file": "с улицы бар/_DSC9744.jpg",
+      "folder": "с улицы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Фасад и вход бара"
+    },
+    {
+      "file": "с улицы бар/_DSC9747.jpg",
+      "folder": "с улицы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Фасад и вход бара"
+    },
+    {
+      "file": "с улицы бар/_DSC9751.jpg",
+      "folder": "с улицы бар",
+      "target": "bar",
+      "page_slug": "gallery",
+      "note": "Фасад и вход бара"
+    },
+    {
+      "file": "с улицы таверна/_DSC9774.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9777.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9788.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9794.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9802.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9805.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9811.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "с улицы таверна/_DSC9817.jpg",
+      "folder": "с улицы таверна",
+      "target": "main_mix",
+      "page_slug": "gallery",
+      "note": "Вид снаружи таверны"
+    },
+    {
+      "file": "фото меню список/_DSC9651.jpg",
+      "folder": "фото меню список",
+      "target": "dedicated_page",
+      "page_slug": "menu-photos",
+      "note": "Оригиналы карт меню"
+    },
+    {
+      "file": "фото меню список/_DSC9655.jpg",
+      "folder": "фото меню список",
+      "target": "dedicated_page",
+      "page_slug": "menu-photos",
+      "note": "Оригиналы карт меню"
+    }
+  ]
+}

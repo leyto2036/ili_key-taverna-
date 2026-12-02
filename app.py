@@ -22,6 +22,7 @@ from werkzeug.utils import secure_filename
 
 from extensions import db
 from models import ContentBlock, MenuItem, Order, OrderItem, Reservation, User
+import json
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -235,6 +236,8 @@ MENU_ITEMS = [
     {"id": 15, "name": "Greek Dessert", "desc": "Traditionelles Gebäck mit Honig und Nüssen.", "price": "6.50 €", "img": "/static/images/dishes/WhatsApp Image 26-04-23 at 19.26.48.jpeg", "demand": 30}
 ]
 MENU_IMAGES = [
+    "/static/images/sorted/showcase/menu-drinks-part1-01.jpg",
+    "/static/images/sorted/showcase/menu-drinks-part2-01.jpg",
     "/static/images/menu/photo_2026-04-26_17-39-45.jpg",
     "/static/images/menu/photo_2026-04-26_17-39-47.jpg",
     "/static/images/menu/photo_2026-04-26_17-39-49.jpg",
@@ -294,6 +297,8 @@ def about():
 
 @app.route("/set_language/<lang>")
 def set_language(lang):
+    if lang not in ("de", "en", "ru"):
+        lang = "de"
     if lang in TRANSLATIONS:
         session["lang"] = lang
     return redirect(request.referrer or url_for("index"))
@@ -586,6 +591,117 @@ def valid_stripe_signature(payload: bytes, header: str, secret: str, tolerance: 
     expected = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
     return any(hmac.compare_digest(expected, signature) for signature in signatures)
 
+def finalize_paid_order(order: Order, provider: str = "stripe") -> bool:
+    """Mark order paid on the server only after verified payment confirmation."""
+    changed = False
+    if order.payment_status != "paid":
+        order.payment_status = "paid"
+        order.status = "paid"
+        order.paid_at = datetime.now(timezone.utc)
+        changed = True
+    if changed:
+        db.session.commit()
+    if order.telegram_status != "sent":
+        notify_restaurant_telegram(order)
+    app.logger.info("Order #%s finalized via %s (changed=%s)", order.id, provider, changed)
+    return True
+
+
+def _get_paypal_access_token(client_id: str, client_secret: str, api_base: str) -> str:
+    """Request an OAuth2 access token from PayPal using server-side credentials."""
+    token_resp = requests.post(
+        f"{api_base.rstrip('/')}/v1/oauth2/token",
+        data={"grant_type": "client_credentials"},
+        auth=(client_id, client_secret),
+        timeout=15,
+    )
+    token_resp.raise_for_status()
+    token_data = token_resp.json()
+    access_token = (token_data.get("access_token") or "").strip()
+    if not access_token:
+        raise ValueError("PayPal did not return an access token.")
+    return access_token
+
+
+def _verify_paypal_capture_payload(capture_data: dict, expected_total: Decimal, expected_currency: str = "eur") -> bool:
+    """Verify capture status, currency, and exact amount against the server-side order total."""
+    if (capture_data.get("status") or "").upper() != "COMPLETED":
+        return False
+    expected_str = expected_total.quantize(CENT, rounding=ROUND_HALF_UP)
+    expected_curr = expected_currency.strip().lower()
+    for unit in capture_data.get("purchase_units") or []:
+        payments = (unit or {}).get("payments") or {}
+        for cap in payments.get("captures") or []:
+            if (cap.get("status") or "").upper() != "COMPLETED":
+                continue
+            amt = (cap or {}).get("amount") or {}
+            curr = (amt.get("currency_code") or "").strip().lower()
+            raw_val = amt.get("value")
+            if curr != expected_curr or raw_val is None:
+                continue
+            try:
+                paid_val = Decimal(str(raw_val)).quantize(CENT, rounding=ROUND_HALF_UP)
+            except (ArithmeticError, ValueError):
+                continue
+            if paid_val == expected_str:
+                return True
+    return False
+
+
+@app.post("/api/payments/paypal/capture")
+@login_required
+def capture_paypal_order():
+    """Capture and verify a PayPal order on the server before marking the local order paid."""
+    client_id = (os.environ.get("PAYPAL_CLIENT_ID") or "").strip()
+    client_secret = (os.environ.get("PAYPAL_CLIENT_SECRET") or "").strip()
+    api_base = (os.environ.get("PAYPAL_API_BASE") or "https://api-m.sandbox.paypal.com").strip()
+    if not client_id or not client_secret:
+        return jsonify(error="PayPal payment is not configured."), 503
+
+    data = request.get_json(silent=True) or request.form or {}
+    paypal_order_id = str(data.get("paypal_order_id") or data.get("orderID") or "").strip()
+    try:
+        order_id = int(data.get("order_id", ""))
+    except (TypeError, ValueError):
+        return jsonify(error="Missing or invalid order_id."), 400
+
+    if not paypal_order_id or len(paypal_order_id) > 64:
+        return jsonify(error="Missing or invalid paypal_order_id."), 400
+
+    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first()
+    if not order:
+        return jsonify(error="Order not found."), 404
+
+    if order.payment_status == "paid":
+        return jsonify(order_id=order.id, status=order.status, payment_status=order.payment_status), 200
+
+    try:
+        access_token = _get_paypal_access_token(client_id, client_secret, api_base)
+        cap_resp = requests.post(
+            f"{api_base.rstrip('/')}/v2/checkout/orders/{paypal_order_id}/capture",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+            json={},
+            timeout=15,
+        )
+        cap_resp.raise_for_status()
+        capture_data = cap_resp.json()
+    except (requests.RequestException, ValueError, KeyError):
+        app.logger.exception("PayPal capture failed for order #%s (paypal_order_id=%s)", order.id, paypal_order_id)
+        return jsonify(error="Could not verify PayPal payment."), 502
+
+    if not _verify_paypal_capture_payload(capture_data, Decimal(str(order.total)), "eur"):
+        app.logger.warning("PayPal verification mismatch for order #%s (paypal_order_id=%s)", order.id, paypal_order_id)
+        return jsonify(error="Payment status, currency, or amount does not match order."), 400
+
+    if not order.payment_session_id:
+        order.payment_session_id = paypal_order_id
+    finalize_paid_order(order, provider="paypal")
+    return jsonify(order_id=order.id, status=order.status, payment_status=order.payment_status), 200
+
+
 @csrf.exempt
 @app.post("/payments/stripe/webhook")
 def stripe_webhook():
@@ -613,13 +729,7 @@ def stripe_webhook():
         return jsonify(error="Unknown checkout session."), 400
     if checkout.get("currency", "").lower() != "eur" or int(checkout.get("amount_total", -1)) != int(order.total * 100):
         return jsonify(error="Payment amount or currency does not match order."), 400
-    if order.payment_status != "paid":
-        order.payment_status = "paid"
-        order.status = "paid"
-        order.paid_at = datetime.now(timezone.utc)
-        db.session.commit()
-    if order.telegram_status != "sent":
-        notify_restaurant_telegram(order)
+    finalize_paid_order(order, provider="stripe")
     return jsonify(received=True)
 
 def notify_restaurant_telegram(order: Order) -> bool:
@@ -721,6 +831,7 @@ def initialize_database():
                         description=entry["desc"],
                         price=Decimal(raw_price),
                         image_url=expected_img,
+                        is_available=True,
                     )
                 )
             elif not existing.image_url or not os.path.exists(os.path.join("static", existing.image_url.lstrip("/").replace("static/", "", 1))):
@@ -771,35 +882,63 @@ from flask import request as _request, jsonify as _jsonify
 _AVAILABILITY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "instance", "out_of_stock.json")
 _MEMORY_OUT_OF_STOCK = []
 
-def _load_out_of_stock():
-    global _MEMORY_OUT_OF_STOCK
+def _sync_menu_items_from_out_of_stock(out_items: list[str]) -> None:
+    """Keep MenuItem.is_available in sync with the 24/7 out-of-stock list."""
     try:
-        if os.path.exists(_AVAILABILITY_FILE):
-            with open(_AVAILABILITY_FILE, "r", encoding="utf-8") as fp:
-                data = _json.load(fp)
-                if isinstance(data, list):
-                    _MEMORY_OUT_OF_STOCK = [str(x).strip() for x in data if str(x).strip()]
+        out_lower = {str(x).strip().lower() for x in (out_items or []) if str(x).strip()}
+        all_items = MenuItem.query.all()
+        changed = False
+        for m in all_items:
+            m_name = (m.name or "").strip().lower()
+            should_be_out = any(
+                m_name == o or (len(o) >= 3 and o in m_name)
+                for o in out_lower
+            )
+            desired_avail = not should_be_out
+            if m.is_available != desired_avail:
+                m.is_available = desired_avail
+                changed = True
+        if changed:
+            db.session.commit()
     except Exception:
-        pass
-    return list(dict.fromkeys(_MEMORY_OUT_OF_STOCK))
+        db.session.rollback()
 
-def _save_out_of_stock(items):
-    global _MEMORY_OUT_OF_STOCK
-    cleaned = []
-    seen = set()
-    for x in items:
-        s = str(x).strip()
-        if s and s.lower() not in seen:
-            seen.add(s.lower())
-            cleaned.append(s)
-    _MEMORY_OUT_OF_STOCK = cleaned
+
+def _load_out_of_stock() -> list[str]:
+    path = os.path.join(app.instance_path, "out_of_stock.json")
+    if os.path.isfile(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                return [str(x).strip() for x in data if str(x).strip()]
+        except Exception:
+            pass
     try:
-        os.makedirs(os.path.dirname(_AVAILABILITY_FILE), exist_ok=True)
-        with open(_AVAILABILITY_FILE, "w", encoding="utf-8") as fp:
-            _json.dump(cleaned, fp, ensure_ascii=False, indent=2)
+        unavailable = [m.name.strip() for m in MenuItem.query.filter(MenuItem.is_available.is_(False)).order_by(MenuItem.id).all() if (m.name or "").strip()]
+        return unavailable
     except Exception:
-        pass
+        return []
+
+
+def _save_out_of_stock(items: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in items or []:
+        name = str(raw).strip()
+        if not name:
+            continue
+        key = name.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(name)
+    os.makedirs(app.instance_path, exist_ok=True)
+    path = os.path.join(app.instance_path, "out_of_stock.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(cleaned, f, ensure_ascii=False, indent=2)
+    _sync_menu_items_from_out_of_stock(cleaned)
     return cleaned
+
 
 _load_out_of_stock()
 
@@ -811,6 +950,25 @@ def _quiet_missing_anfahrt_video():
         return send_from_directory(os.path.join(app.static_folder or "static", "videos"), "anfahrt.mp4")
     return ("", 204)
 
+
+@app.get("/api/menu")
+def api_get_full_menu():
+    items = MenuItem.query.order_by(MenuItem.id).all()
+    return jsonify({
+        "ok": True,
+        "count": len(items),
+        "items": [
+            {
+                "id": m.id,
+                "name": m.name,
+                "description": m.description or "",
+                "price": f"{m.price:.2f}",
+                "is_available": bool(m.is_available),
+            }
+            for m in items
+        ],
+    })
+
 @app.route("/api/menu/availability", methods=["GET"])
 def api_get_menu_availability():
     items = _load_out_of_stock()
@@ -819,33 +977,121 @@ def api_get_menu_availability():
 @app.route("/api/staff/availability", methods=["POST"])
 def api_update_menu_availability():
     expected_token = os.environ.get("STAFF_API_TOKEN", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raw_body = request.get_data(as_text=True) or ""
+        try:
+            parsed = json.loads(raw_body) if raw_body.strip() else {}
+            data = parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            data = {}
+    if not data and request.form:
+        data = dict(request.form)
+
     provided_token = (
-        _request.headers.get("X-Staff-Token", "").strip()
-        or ((_request.get_json(silent=True) or {}).get("token", "") if _request.is_json else "")
+        request.headers.get("X-Staff-Token", "").strip()
+        or str(data.get("token", "") or "").strip()
     )
     if not expected_token or provided_token != expected_token:
-        return _jsonify({"ok": False, "error": "Unauthorized"}), 401
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
 
-    payload = _request.get_json(silent=True) or {}
-    action = str(payload.get("action", "mark_out")).strip().lower()
+    action = str(data.get("action", "mark_out") or "mark_out").strip().lower()
     current = _load_out_of_stock()
+
+    def _resolve_canonical_name(query_val) -> str:
+        q = str(query_val if query_val is not None else "").strip()
+        ql = q.lower()
+        try:
+            all_m = MenuItem.query.order_by(MenuItem.id).all()
+            if q.isdigit():
+                by_id = next((m for m in all_m if m.id == int(q)), None)
+                if by_id:
+                    return by_id.name
+            for m in all_m:
+                if (m.name or "").strip().lower() == ql:
+                    return m.name
+            for m in all_m:
+                if ql and ql in (m.name or "").strip().lower():
+                    return m.name
+        except Exception:
+            pass
+        return q
 
     if action == "clear":
         updated = _save_out_of_stock([])
-    elif action == "set":
-        raw_list = payload.get("items") or []
-        updated = _save_out_of_stock(raw_list if isinstance(raw_list, list) else [])
-    elif action == "mark_in":
-        target = str(payload.get("item", "")).strip().lower()
-        updated = _save_out_of_stock([x for x in current if x.lower() != target])
-    else:
-        item_name = str(payload.get("item", "")).strip()
-        if not item_name:
-            return _jsonify({"ok": False, "error": "Missing item name"}), 400
-        updated = _save_out_of_stock(current + [item_name])
+        return jsonify({"ok": True, "out_of_stock": updated})
 
-    return _jsonify({"ok": True, "out_of_stock": updated})
+    if action == "set":
+        raw_list = data.get("items") or []
+        resolved = [_resolve_canonical_name(x) for x in raw_list if str(x).strip()]
+        updated = _save_out_of_stock(resolved)
+        return jsonify({"ok": True, "out_of_stock": updated})
 
+    raw_item_val = data.get("item") if "item" in data else data.get("id")
+    raw_item = str(raw_item_val if raw_item_val is not None else "").strip()
+
+    if action == "mark_in":
+        if not raw_item:
+            return jsonify({"ok": False, "error": "Missing item name"}), 400
+        canon_name = _resolve_canonical_name(raw_item)
+        canon = canon_name.lower()
+        rl = raw_item.lower()
+        filtered = [
+            x for x in current
+            if x.lower() != canon and x.lower() != rl and rl not in x.lower()
+        ]
+        updated = _save_out_of_stock(filtered)
+        return jsonify({"ok": True, "item": canon_name, "out_of_stock": updated})
+
+    # mark_out
+    if not raw_item:
+        return jsonify({"ok": False, "error": "Missing item name"}), 400
+    canon = _resolve_canonical_name(raw_item)
+    if canon.lower() not in {x.lower() for x in current}:
+        current.append(canon)
+    updated = _save_out_of_stock(current)
+    return jsonify({"ok": True, "item": canon, "out_of_stock": updated})
+
+
+try:
+    csrf.exempt(api_update_menu_availability)
+except Exception:
+    pass
+@app.route("/gallery")
+def photo_gallery_page():
+    m_path = _Path(app.root_path) / "photo_manifest.json"
+    photos = []
+    if m_path.exists():
+        data = _json.loads(m_path.read_text(encoding="utf-8"))
+        for idx, item in enumerate(data.get("items", []), start=1):
+            if item.get("target") in ("skip", "unassigned") or item.get("page_slug") == "menu-photos":
+                continue
+            ext = _Path(item["file"]).suffix.lower()
+            f_slug = re.sub(r"[^a-z0-9]+", "-", item.get("folder", "misc").lower()).strip("-") or "img"
+            s_slug = re.sub(r"[^a-z0-9]+", "-", _Path(item["file"]).stem.lower()).strip("-") or "photo"
+            fname = f"{idx:03d}-{f_slug}-{s_slug}{ext}"
+            rel_url = f"/static/images/imported/{item.get('target')}/{fname}"
+            if (_Path(app.root_path) / rel_url.lstrip("/")).exists():
+                photos.append({"url": rel_url, "folder": item.get("folder", ""), "note": item.get("note", "")})
+    return render_template("photo_gallery.html", photos=photos, current_lang=session.get("lang", "de"))
+
+@app.route("/menu-photos")
+def menu_photos_page():
+    m_path = _Path(app.root_path) / "photo_manifest.json"
+    photos = []
+    if m_path.exists():
+        data = _json.loads(m_path.read_text(encoding="utf-8"))
+        for idx, item in enumerate(data.get("items", []), start=1):
+            if item.get("page_slug") != "menu-photos":
+                continue
+            ext = _Path(item["file"]).suffix.lower()
+            f_slug = re.sub(r"[^a-z0-9]+", "-", item.get("folder", "misc").lower()).strip("-") or "img"
+            s_slug = re.sub(r"[^a-z0-9]+", "-", _Path(item["file"]).stem.lower()).strip("-") or "photo"
+            fname = f"{idx:03d}-{f_slug}-{s_slug}{ext}"
+            rel_url = f"/static/images/imported/{item.get('target')}/{fname}"
+            if (_Path(app.root_path) / rel_url.lstrip("/")).exists():
+                photos.append({"url": rel_url, "folder": item.get("folder", ""), "note": item.get("note", "")})
+    return render_template("menu_photos_page.html", photos=photos, current_lang=session.get("lang", "de"))
 
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),

@@ -10,54 +10,41 @@
     {% if csrf_token is defined %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
 </head>
 <body data-theme="light">
-<div class="sticky-top bg-dark text-white border-bottom border-secondary shadow-sm py-2 px-2 px-md-3" id="stickyTopHeader" style="z-index: 1030;">
+<div class="sticky-top bg-dark text-white border-bottom border-warning border-opacity-50 shadow py-2 px-2 px-md-4" id="stickyTopHeader" style="z-index: 1030;">
     <div class="container-fluid d-flex flex-column gap-2">
-        <!-- Полоса 1: только название заведения на своей отдельной строке -->
-        <div class="d-flex align-items-center justify-content-center w-100">
-            <a href="{{ url_for('index') }}" class="navbar-brand fw-bold text-warning m-0 px-3 py-1 rounded-3 border border-warning bg-black bg-opacity-50 d-inline-flex align-items-center justify-content-center gap-2 shadow-sm" style="font-size: clamp(1.45rem, 2.5vw, 1.95rem); letter-spacing: 0.6px; line-height: 1.15;">
-                <img src="{{ url_for('static', filename='images/logo_yamas.png') }}" alt="Taverna Yamas Logo" style="height: 40px; width: 40px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,193,7,0.6);">
-                <span>Taverna Yamas</span>
+        <div class="d-flex align-items-center justify-content-between gap-2 w-100">
+            <a href="{{ url_for('index') }}"
+               class="navbar-brand fw-bold text-warning m-0 px-3 py-2 rounded-3 border border-warning bg-black bg-opacity-50 d-flex align-items-center justify-content-center gap-3 flex-grow-1 shadow-sm text-decoration-none"
+               style="font-size: clamp(1.65rem, 3.4vw, 2.5rem); letter-spacing: 1.4px; line-height: 1.1; text-transform: uppercase;">
+                <img src="{{ url_for('static', filename='images/logo_yamas.png') }}"
+                     alt="Taverna Yamas Logo"
+                     class="flex-shrink-0"
+                     style="height: 58px; width: 58px; object-fit: cover; border-radius: 10px; border: 2px solid rgba(255,193,7,0.85);">
+                <span class="text-truncate" style="letter-spacing: 1.6px;">{{ t.legal_name or 'Taverna Yamas' }}</span>
             </a>
-        </div>
-
-        <!-- Полоса 2: доставка и выделенный самовывоз (-10%) -->
-        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2" id="topOrderBar">
-            <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-3 py-1 rounded-2" style="background:#ff8000;">
-                <i class="fas fa-motorcycle me-1"></i>Lieferando
-            </a>
-            <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-3 py-1 rounded-2" style="background:#00c2e8;">
-                <i class="fas fa-bolt me-1"></i>Wolt
-            </a>
-            <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-3 py-1 rounded-2 border border-light bg-secondary">
-                <i class="fas fa-car me-1"></i>Uber Eats
-            </a>
-            <button type="button" class="btn btn-sm btn-success fw-bold px-3 py-1 rounded-2 shadow-sm border border-light-subtle" onclick="goToMenuForPickup(event)">
-                <i class="fas fa-walking me-1"></i>{{ t.pickup_title }}
+            <button class="btn btn-outline-warning flex-shrink-0 px-3 py-2"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebar"
+                    aria-label="Menu drawer">
+                <i class="fas fa-bars fs-5"></i>
             </button>
         </div>
-
-        <!-- Полоса 3: в одну линию языки, информация, метка локации и справа 3 полоски шторки -->
-        <div class="d-flex align-items-center justify-content-between gap-1 w-100 flex-nowrap">
-            <div class="d-flex align-items-center gap-1 flex-nowrap">
-                <div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
-                    <a href="{{ url_for('set_language', lang='de') }}" class="btn {{ 'btn-warning text-dark fw-bold' if lang == 'de' else 'btn-outline-light' }} py-1 px-2">DE</a>
-                    <a href="{{ url_for('set_language', lang='en') }}" class="btn {{ 'btn-warning text-dark fw-bold' if lang == 'en' else 'btn-outline-light' }} py-1 px-2">EN</a>
-                    <a href="{{ url_for('set_language', lang='ru') }}" class="btn {{ 'btn-warning text-dark fw-bold' if lang == 'ru' else 'btn-outline-light' }} py-1 px-2">RU</a>
-                </div>
-                <a href="/about" class="btn btn-sm btn-outline-info fw-bold px-2 py-1 text-nowrap" style="font-size: 0.78rem;">
-                    <i class="fas fa-info-circle me-1"></i><span>{{ 'Info' if lang == 'ru' else ('Info' if lang == 'en' else 'Info') }}</span>
-                </a>
-                <button type="button" class="btn btn-sm btn-light rounded-circle p-0 d-inline-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
-                        style="width: 28px; height: 28px;"
-                        data-bs-toggle="modal" data-bs-target="#mapModal"
-                        title="Dollmannstr. 27, 81541 München">
-                    <span style="color:#d91e18; font-size:0.95rem; line-height:1;"><i class="fas fa-map-marker-alt"></i></span>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100" id="topOrderBar">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-warning fw-bold text-dark px-3 py-1 rounded-2" onclick="goToMenuForPickup(event)">
+                    <i class="fas fa-cart-plus me-1"></i>{{ t.to_order }} (-10%)
                 </button>
+                <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-2 py-1 rounded-2" style="background:#ff8000;">Lieferando</a>
+                <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-2 py-1 rounded-2" style="background:#00c2e8;">Wolt</a>
+                <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white px-2 py-1 rounded-2 border border-light bg-secondary">Uber Eats</a>
             </div>
-
-            <button class="btn btn-sm btn-outline-warning flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu drawer">
-                <i class="fas fa-bars"></i>
-            </button>
+            {% set _active_l = current_lang or lang or 'de' %}
+            <div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
+                <a href="{{ url_for('set_language', lang='de') }}" class="btn {{ 'btn-warning text-dark fw-bold' if _active_l == 'de' else 'btn-outline-light' }} py-1 px-2">DE</a>
+                <a href="{{ url_for('set_language', lang='en') }}" class="btn {{ 'btn-warning text-dark fw-bold' if _active_l == 'en' else 'btn-outline-light' }} py-1 px-2">EN</a>
+                <a href="{{ url_for('set_language', lang='ru') }}" class="btn {{ 'btn-warning text-dark fw-bold' if _active_l == 'ru' else 'btn-outline-light' }} py-1 px-2">RU</a>
+            </div>
         </div>
     </div>
 </div>
@@ -160,12 +147,8 @@
                     <p class="text-light opacity-75 small mb-0 mt-1">{{ 'Рядом с таверной • Коктейли, греческие напитки и барные закуски в той же корзине (самовывоз -10%)' if current_lang == 'ru' else ('Next to the taverna • Cocktails, Greek drinks & bar meze in the same cart (pickup -10%)' if current_lang == 'en' else 'Direkt neben der Taverna • Cocktails, griechische Drinks & Bar-Meze im selben Warenkorb (Abholung -10%)') }}</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <span id="ageStatusBadge" class="badge bg-secondary text-light px-3 py-2">
-                        <i class="fas fa-id-card me-1"></i>18+ nicht bestätigt (Demo)
-                    </span>
-                    <button type="button" class="btn btn-outline-info btn-sm fw-bold" onclick="openAgeVerifyModal(null)">
-                        <i class="fas fa-user-check me-1"></i>{{ 'Проверка 18+ / Документ' if current_lang == 'ru' else ('18+ Check / ID' if current_lang == 'en' else '18+ Prüfung / Ausweis') }}
-                    </button>
+                    
+                    
                     <button type="button" class="btn btn-outline-warning btn-sm fw-bold" onclick="switchPlatformZone('taverna')">
                         <i class="fas fa-utensils me-1"></i>{{ 'Зал Таверны' if current_lang == 'ru' else ('Taverna Hall' if current_lang == 'en' else 'Taverna-Bereich') }}
                     </button>
@@ -186,7 +169,7 @@
                 <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="cocktails">
                     <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3">
                         <div class="card-body d-flex flex-column justify-content-between">
-<div class="d-flex align-items-center gap-2 mb-2"><img src="/static/images/logo_yamas.png" alt="Ouzo" class="bar-thumb-preview rounded-3 border" style="width:56px;height:56px;object-fit:cover;cursor:pointer;" onclick="openDrinkPhotoPreview(this.src, 'Ouzo')" title="{{ 'Нажмите, чтобы увеличить' if current_lang == 'ru' else ('Click to enlarge' if current_lang == 'en' else 'Zum Vergrößern anklicken') }}"><span class="small text-muted">Drink-Foto (zum Vergrößern anklicken)</span></div>
+<div class="d-flex align-items-center gap-2 mb-2"><img src="/static/images/logo_yamas.png" alt="Ouzo" class="bar-thumb-preview rounded-3 border" style="width:56px;height:56px;object-fit:cover;cursor:pointer;" onclick="openDrinkPhotoPreview(this.src, 'Ouzo')" title="{{ 'Нажмите, чтобы увеличить' if current_lang == 'ru' else ('Click to enlarge' if current_lang == 'en' else 'Zum Vergrößern anklicken') }}"></div>
                             <div>
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                     <h6 class="fw-bold text-warning mb-0">Ouzo Spritz &amp; Citrus</h6>
@@ -1015,6 +998,59 @@
       const addBtn = card.querySelector('button[onclick*="addBarItemToCart"]');
       if (addBtn) addBtn.innerHTML = `<i class="fas fa-plus me-1"></i>${cfg.addBtn}`;
     });
+  });
+})();
+</script>
+
+
+<script>
+(function() {
+  function applyOutOfStockList(outList) {
+    const outLower = (Array.isArray(outList) ? outList : [])
+      .map(x => String(x || '').trim().toLowerCase())
+      .filter(Boolean);
+
+    const cards = document.querySelectorAll('.menu-item-card, .bar-item-card, [data-menu-item], .card');
+    cards.forEach(card => {
+      const titleEl = card.querySelector('h5, h6, .card-title, .item-name');
+      const btnEl = card.querySelector('button[onclick*="addToCart"], button[onclick*="addBarItemToCart"], .btn-add-cart');
+      if (!titleEl || !btnEl) return;
+
+      const titleText = (titleEl.textContent || '').trim().toLowerCase();
+      const isOut = outLower.some(o => titleText === o || (o.length >= 3 && titleText.includes(o)));
+
+      let badge = card.querySelector('.ty-out-badge');
+      if (isOut) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'badge bg-danger ty-out-badge ms-1';
+          badge.textContent = 'Ausverkauft';
+          titleEl.appendChild(badge);
+        }
+        btnEl.disabled = true;
+        btnEl.classList.add('disabled', 'opacity-50');
+      } else {
+        if (badge) badge.remove();
+        btnEl.disabled = false;
+        btnEl.classList.remove('disabled', 'opacity-50');
+      }
+    });
+  }
+
+  async function refreshAvailability() {
+    try {
+      const res = await fetch('/api/menu/availability', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok) {
+        applyOutOfStockList(data.out_of_stock || []);
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshAvailability();
+    setInterval(refreshAvailability, 30000);
   });
 })();
 </script>

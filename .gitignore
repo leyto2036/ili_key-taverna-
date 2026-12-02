@@ -7,3 +7,11 @@ __pycache__/
 *.pyc
 .env
 .backup_logo_yamas/
+
+# Логи, временные бэкапы и локальные секреты
+.env
+*.log
+*.bak*
+instance/*.log
+instance/out_of_stock.json
+.backup_*
