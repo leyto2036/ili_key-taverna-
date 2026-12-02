@@ -209,3 +209,112 @@ footer { background: #111; color: #bbb; font-size: 0.9rem; }
     background: rgba(0, 0, 0, 0.42);
     backdrop-filter: blur(4px);
 }
+
+/* === TAVERNA UI REDESIGN: LANG CIRCLES, ORNAMENTS & FOOD EMOJI PATTERN === */
+.lang-circle-group {
+    flex-shrink: 0;
+}
+.lang-circle-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50% !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.75rem;
+    line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    color: #fff;
+    background: rgba(0, 0, 0, 0.35);
+    transition: all 0.2s ease;
+}
+.lang-circle-btn:hover {
+    border-color: #ffc107;
+    color: #ffc107;
+    background: rgba(255, 193, 7, 0.14);
+}
+.lang-circle-btn.active {
+    background: #ffc107;
+    color: #111827;
+    border-color: #ffc107;
+}
+
+/* Греческий орнамент / узоры вокруг названия заведения */
+.navbar-brand {
+    position: relative;
+    border: 2px solid rgba(255, 193, 7, 0.9) !important;
+    box-shadow:
+        0 0 0 3px rgba(0, 0, 0, 0.65),
+        0 0 0 5px rgba(255, 193, 7, 0.28),
+        inset 0 0 18px rgba(255, 193, 7, 0.12) !important;
+}
+.greek-ornament-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px;
+    border-top: 2px solid rgba(255, 193, 7, 0.75);
+    border-bottom: 2px solid rgba(255, 193, 7, 0.75);
+    border-radius: 14px;
+    background: rgba(17, 24, 39, 0.38);
+}
+.greek-ornament-title::before,
+.greek-ornament-title::after {
+    content: "❖ 希腊 ❖";
+    content: "✦ 🏛️ ✦";
+    font-size: 1.05rem;
+    color: #ffc107;
+    letter-spacing: 2px;
+    opacity: 0.9;
+}
+
+/* Фоновый паттерн из эмодзи еды и напитков в стиле Telegram */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.085;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg font-size='24' text-anchor='middle' dominant-baseline='central'%3E%3Ctext x='32' y='34' transform='rotate(-14 32 34)'%3E%F0%9F%AB%92%3C/text%3E%3Ctext x='110' y='28' transform='rotate(12 110 28)'%3E%F0%9F%A5%97%3C/text%3E%3Ctext x='186' y='40' transform='rotate(-10 186 40)'%3E%F0%9F%8D%B7%3C/text%3E%3Ctext x='64' y='96' transform='rotate(15 64 96)'%3E%F0%9F%A5%99%3C/text%3E%3Ctext x='145' y='92' transform='rotate(-18 145 92)'%3E%F0%9F%8D%B8%3C/text%3E%3Ctext x='28' y='162' transform='rotate(10 28 162)'%3E%F0%9F%8D%BB%3C/text%3E%3Ctext x='105' y='154' transform='rotate(-12 105 154)'%3E%F0%9F%8D%96%3C/text%3E%3Ctext x='182' y='166' transform='rotate(14 182 166)'%3E%F0%9F%8D%8B%3C/text%3E%3Ctext x='148' y='204' transform='rotate(-8 148 204)'%3E%E2%98%95%3C/text%3E%3C/g%3E%3C/svg%3E");
+    background-size: 220px 220px;
+}
+body > *:not(script):not(style) {
+    position: relative;
+    z-index: 1;
+}
+.sticky-top {
+    z-index: 1030 !important;
+}
+.floating-container {
+    z-index: 1050 !important;
+}
+
+/* === WIDER DELIVERY & PICKUP BUTTONS === */
+.delivery-pickup-wide {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 8px !important;
+}
+.delivery-pickup-wide > .btn,
+.delivery-pickup-wide > a,
+.delivery-pickup-wide > button {
+    flex: 1 1 160px !important;
+    min-width: 130px;
+    padding-top: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+    font-size: 0.9rem !important;
+    text-align: center !important;
+}
+@media (min-width: 992px) {
+    .delivery-pickup-wide > .btn,
+    .delivery-pickup-wide > a,
+    .delivery-pickup-wide > button {
+        flex: 1 1 0 !important;
+    }
+}

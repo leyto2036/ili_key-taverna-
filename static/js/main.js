@@ -1269,9 +1269,50 @@ function _isItemOutOfStock(name) {
     return _tavernaOutOfStock.some(o => String(o).trim().toLowerCase() === n);
 }
 
+function _matchesOutOfStockText(text) {
+    const t = String(text || '').toLowerCase();
+    if (!t.trim()) return false;
+    return _tavernaOutOfStock.some(o => {
+        const item = String(o || '').trim().toLowerCase();
+        if (!item) return false;
+        return t.includes(item);
+    });
+}
+
 function applyOutOfStockStateToDom(outList) {
     _tavernaOutOfStock = Array.isArray(outList) ? outList : [];
-    const cardsOrButtons = document.querySelectorAll('[data-dish-name], [data-item-name], .menu-item, .bar-item, .dish-card, button');
+    const cards = document.querySelectorAll('.menu-dish-item, .bar-item-card, [data-dish-name], [data-item-name], .menu-item, .bar-item, .dish-card');
+    cards.forEach(card => {
+        const explicitName = card.getAttribute('data-dish-name') || card.getAttribute('data-item-name') || '';
+        const heading = card.querySelector('h6, h5, .card-title');
+        const nameText = (explicitName || (heading ? heading.textContent : '') || card.textContent || '').trim();
+        const isOut = _matchesOutOfStockText(nameText);
+        const innerCard = card.querySelector('.card') || card;
+        let badge = innerCard.querySelector('.taverna-oos-badge');
+
+        if (isOut) {
+            card.setAttribute('data-out-of-stock', '1');
+            innerCard.classList.add('opacity-50');
+            innerCard.style.filter = 'grayscale(75%)';
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'badge bg-danger taverna-oos-badge position-absolute top-0 end-0 m-2';
+                badge.style.zIndex = '5';
+                if (getComputedStyle(innerCard).position === 'static') {
+                    innerCard.style.position = 'relative';
+                }
+                innerCard.appendChild(badge);
+            }
+            badge.textContent = yamasT('Ausverkauft', 'Sold out', 'Нет в наличии');
+        } else {
+            card.removeAttribute('data-out-of-stock');
+            innerCard.classList.remove('opacity-50');
+            innerCard.style.filter = '';
+            if (badge) badge.remove();
+        }
+    });
+
+    const cardsOrButtons = document.querySelectorAll('button');
     cardsOrButtons.forEach(el => {
         const explicitName = el.getAttribute('data-dish-name') || el.getAttribute('data-item-name') || '';
         const text = (explicitName || el.textContent || '').trim();
@@ -1314,7 +1355,10 @@ async function fetchTavernaAvailability() {
 
 document.addEventListener('DOMContentLoaded', () => {
     fetchTavernaAvailability();
-    setInterval(fetchTavernaAvailability, 20000);
+    setInterval(fetchTavernaAvailability, 5000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fetchTavernaAvailability();
+    });
 });
 
 
@@ -1341,6 +1385,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const parsedId = (itemId !== null && itemId !== '' && !Number.isNaN(Number(itemId))) ? Number(itemId) : null;
         const cleanName = String(name || yamasT('Gericht', 'Dish', 'Блюдо')).trim();
+        if (_isItemOutOfStock(cleanName) || _matchesOutOfStockText(cleanName)) {
+            return;
+        }
 
         const existing = targetCart.find(i => i && i.name === cleanName);
         if (existing) {
@@ -1371,10 +1418,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (targetCart.length === 0) {
                 list.innerHTML = yamasT('Ihr Warenkorb ist leer', 'Your cart is empty', 'Ваша корзина пуста');
             } else {
-                list.innerHTML = targetCart.map(i => `
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span>${i.name} (x${i.qty})</span>
-                        <strong>${((Number(i.price) || 0) * (Number(i.qty) || 0)).toFixed(2)} €</strong>
+                list.innerHTML = targetCart.map((i, idx) => `
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                        <div class="flex-grow-1">
+                            <div>${i.name} (x${i.qty})</div>
+                            <strong>${((Number(i.price) || 0) * (Number(i.qty) || 0)).toFixed(2)} €</strong>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-remove-cart-idx="${idx}" data-remove-whole="1" onclick="removeCartItem(${idx}, true)" title="Удалить блюдо">&times;</button>
                     </div>
                 `).join('');
             }
@@ -1425,4 +1475,78 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => window.scrollTo(0, 0), 0);
         });
     }
+})();
+
+/* === DELIVERY & PICKUP RANDOMIZER === */
+(function initDeliveryPickupLine() {
+    function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function arrangeDeliveryLine() {
+        const line = document.getElementById('deliveryPickupLine');
+        if (!line) return;
+        const pickup = line.querySelector('[data-pickup-center="1"]');
+        const deliveries = Array.from(line.querySelectorAll('[data-delivery-item="1"]'));
+        if (!pickup || deliveries.length === 0) return;
+
+        const shuffled = shuffleArray(deliveries);
+        const splitIdx = Math.max(1, Math.floor(shuffled.length / 2));
+        const frontItems = shuffled.slice(0, splitIdx);
+        const backItems = shuffled.slice(splitIdx);
+
+        const ordered = [...frontItems, pickup, ...backItems];
+        ordered.forEach(el => line.appendChild(el));
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', arrangeDeliveryLine);
+    } else {
+        arrangeDeliveryLine();
+    }
+})();
+
+function _getActiveCartArray() {
+    if (typeof cart !== 'undefined' && Array.isArray(cart)) return cart;
+    if (Array.isArray(window.cart)) return window.cart;
+    return [];
+}
+
+function removeCartItem(index, removeWholeRow = true) {
+    const activeCart = _getActiveCartArray();
+    const idx = Number(index);
+    if (!Array.isArray(activeCart) || Number.isNaN(idx) || idx < 0 || idx >= activeCart.length) return;
+    if (!removeWholeRow && (Number(activeCart[idx].qty) || 1) > 1) {
+        activeCart[idx].qty = Number(activeCart[idx].qty) - 1;
+    } else {
+        activeCart.splice(idx, 1);
+    }
+    if (typeof cart !== 'undefined' && Array.isArray(cart)) {
+        window.cart = cart;
+    } else {
+        window.cart = activeCart;
+    }
+    if (typeof updateCartUI === 'function') {
+        updateCartUI();
+    }
+}
+
+(function bindCartItemRemovalDelegation() {
+    if (window.__tavernaCartRemovalDelegated) return;
+    window.__tavernaCartRemovalDelegated = true;
+
+    document.addEventListener('click', function(event) {
+        const btn = event.target.closest('[data-remove-cart-idx]');
+        if (!btn) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const idx = btn.getAttribute('data-remove-cart-idx');
+        const wholeRow = btn.getAttribute('data-remove-whole') !== '0';
+        removeCartItem(idx, wholeRow);
+    });
 })();
