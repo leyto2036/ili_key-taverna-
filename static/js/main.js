@@ -1797,3 +1797,109 @@ function adjustBarItemQty(btnEl, delta) {
         setTimeout(lockOpen, 10);
     }, true);
 })();
+
+
+/* === TRANSLATION-SAFE UNAVAILABLE GUARD & CHECKOUT AVAILABILITY SYNC === */
+function isItemMarkedUnavailable(itemName) {
+    const clean = String(itemName || '').replace(/^Bar:\s*/i, '').trim().toLowerCase();
+    if (!clean) return false;
+    const setRef = window.__tyOutOfStockNames;
+    if (!setRef || typeof setRef.forEach !== 'function') return false;
+    let blocked = false;
+    setRef.forEach((outName) => {
+        const outClean = String(outName || '').replace(/^Bar:\s*/i, '').trim().toLowerCase();
+        if (!outClean) return;
+        if (clean === outClean || (outClean.length >= 3 && clean.includes(outClean))) {
+            blocked = true;
+        }
+    });
+    return blocked;
+}
+
+(function wrapCartGuards() {
+    if (typeof window.addToCart === 'function' && !window.__tyAddToCartGuarded) {
+        window.__tyAddToCartGuarded = true;
+        const origAddToCart = window.addToCart;
+        window.addToCart = function(name, priceStr, itemId = null) {
+            if (isItemMarkedUnavailable(name)) {
+                alert(yamasT('Dieser Artikel ist derzeit ausverkauft.', 'This item is currently sold out.', 'Это блюдо сейчас недоступно для заказа.'));
+                return;
+            }
+            return origAddToCart.apply(this, arguments);
+        };
+    }
+
+    if (typeof window.changeDishQty === 'function' && !window.__tyChangeDishQtyGuarded) {
+        window.__tyChangeDishQtyGuarded = true;
+        const origChangeDishQty = window.changeDishQty;
+        window.changeDishQty = function(name, priceStr, delta) {
+            if (Number(delta) > 0 && isItemMarkedUnavailable(name)) {
+                alert(yamasT('Dieser Artikel ist derzeit ausverkauft.', 'This item is currently sold out.', 'Это блюдо сейчас недоступно для заказа.'));
+                return;
+            }
+            return origChangeDishQty.apply(this, arguments);
+        };
+    }
+
+    if (typeof window.adjustBarItemQty === 'function' && !window.__tyAdjustBarGuarded) {
+        window.__tyAdjustBarGuarded = true;
+        const origAdjustBar = window.adjustBarItemQty;
+        window.adjustBarItemQty = function(btnEl, delta) {
+            if (Number(delta) > 0 && btnEl) {
+                const card = btnEl.closest('.bar-item-card');
+                const titleEl = card ? card.querySelector('h6, .card-title') : null;
+                const rawTitle = titleEl ? (titleEl.textContent || '').trim() : '';
+                if (isItemMarkedUnavailable(rawTitle)) {
+                    alert(yamasT('Dieser Artikel ist derzeit ausverkauft.', 'This item is currently sold out.', 'Эта позиция сейчас недоступна для заказа.'));
+                    return;
+                }
+            }
+            return origAdjustBar.apply(this, arguments);
+        };
+    }
+
+    if (typeof window.openMockPaymentModal === 'function' && !window.__tyOpenPaySynced) {
+        window.__tyOpenPaySynced = true;
+        const origOpenPay = window.openMockPaymentModal;
+        window.openMockPaymentModal = async function(...args) {
+            try {
+                const res = await fetch('/api/menu/availability', { cache: 'no-store' });
+                if (res && res.ok) {
+                    const data = await res.json();
+                    const outList = (data && data.ok && Array.isArray(data.out_of_stock)) ? data.out_of_stock : [];
+                    if (typeof applyOutOfStockList === 'function') {
+                        applyOutOfStockList(outList);
+                    }
+                    window.__tyOutOfStockNames = new Set(
+                        outList.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)
+                    );
+
+                    if (Array.isArray(typeof cart !== 'undefined' ? cart : null) && cart.length > 0) {
+                        const removedNames = [];
+                        for (let i = cart.length - 1; i >= 0; i--) {
+                            if (isItemMarkedUnavailable(cart[i].name)) {
+                                removedNames.push(cart[i].name);
+                                cart.splice(i, 1);
+                            }
+                        }
+                        if (removedNames.length > 0) {
+                            if (typeof saveCart === 'function') saveCart();
+                            if (typeof updateCartUI === 'function') updateCartUI();
+                            alert(
+                                yamasT(
+                                    'Folgende Artikel sind nicht mehr verfügbar und wurden aus dem Warenkorb entfernt: ',
+                                    'The following items are no longer available and were removed from the cart: ',
+                                    'Следующие позиции сейчас недоступны и убраны из корзины: '
+                                ) + removedNames.join(', ')
+                            );
+                            if (cart.length === 0) return;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Availability check before checkout failed:', e);
+            }
+            return origOpenPay.apply(this, args);
+        };
+    }
+})();
