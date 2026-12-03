@@ -307,7 +307,8 @@ async function reserveTable(event) {
                 time: timeVal,
                 guests: Number(guestsVal) || 2,
                 zone: zoneVal,
-                table_number: tableVal
+                table_number: tableVal,
+                guest_email: (document.getElementById('resEmail')?.value || '').trim()
             })
         });
 

@@ -382,7 +382,86 @@ def _send_telegram_booking_alert(text: str) -> None:
 
 
 
+def _ensure_guest_nullable_user_id() -> None:
+    try:
+        from sqlalchemy import inspect, text
+        if db.engine.dialect.name != "sqlite":
+            return
+        insp = inspect(db.engine)
+        tables = set(insp.get_table_names())
+        with db.engine.begin() as conn:
+            conn.execute(text("PRAGMA foreign_keys=OFF"))
+            if "reservation" in tables:
+                col_info = {c["name"]: c for c in insp.get_columns("reservation")}
+                if "user_id" in col_info and col_info["user_id"].get("notnull"):
+                    conn.execute(
+                        text(
+                            """CREATE TABLE reservation__new (
+                                id INTEGER PRIMARY KEY,
+                                user_id INTEGER REFERENCES "user"(id) ON DELETE CASCADE,
+                                reservation_date DATE NOT NULL,
+                                reservation_time TIME NOT NULL,
+                                guests INTEGER NOT NULL,
+                                zone VARCHAR(16) NOT NULL,
+                                table_number INTEGER,
+                                status VARCHAR(24) NOT NULL DEFAULT 'confirmed',
+                                created_at DATETIME NOT NULL
+                            )"""
+                        )
+                    )
+                    conn.execute(
+                        text(
+                            """INSERT INTO reservation__new (id, user_id, reservation_date, reservation_time, guests, zone, table_number, status, created_at)
+                            SELECT id, user_id, reservation_date, reservation_time, guests, zone, table_number, status, created_at FROM reservation"""
+                        )
+                    )
+                    conn.execute(text("DROP TABLE reservation"))
+                    conn.execute(text("ALTER TABLE reservation__new RENAME TO reservation"))
+            if "order" in tables:
+                ocol_info = {c["name"]: c for c in insp.get_columns("order")}
+                if "user_id" in ocol_info and ocol_info["user_id"].get("notnull"):
+                    conn.execute(
+                        text(
+                            """CREATE TABLE order__new (
+                                id INTEGER PRIMARY KEY,
+                                user_id INTEGER REFERENCES "user"(id) ON DELETE CASCADE,
+                                status VARCHAR(24) NOT NULL DEFAULT 'pending_payment',
+                                payment_status VARCHAR(24) NOT NULL DEFAULT 'unpaid',
+                                payment_provider VARCHAR(30) NOT NULL DEFAULT 'stripe',
+                                payment_session_id VARCHAR(255) UNIQUE,
+                                subtotal NUMERIC(10, 2) NOT NULL,
+                                discount NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+                                total NUMERIC(10, 2) NOT NULL,
+                                currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
+                                pickup BOOLEAN NOT NULL DEFAULT 1,
+                                telegram_status VARCHAR(24) NOT NULL DEFAULT 'not_sent',
+                                telegram_error VARCHAR(500),
+                                created_at DATETIME NOT NULL,
+                                paid_at DATETIME
+                            )"""
+                        )
+                    )
+                    conn.execute(
+                        text(
+                            """INSERT INTO order__new (
+                                id, user_id, status, payment_status, payment_provider, payment_session_id,
+                                subtotal, discount, total, currency, pickup, telegram_status, telegram_error, created_at, paid_at
+                            )
+                            SELECT
+                                id, user_id, status, payment_status, payment_provider, payment_session_id,
+                                subtotal, discount, total, currency, pickup, telegram_status, telegram_error, created_at, paid_at
+                            FROM "order" """
+                        )
+                    )
+                    conn.execute(text('DROP TABLE "order"'))
+                    conn.execute(text('ALTER TABLE order__new RENAME TO "order"'))
+            conn.execute(text("PRAGMA foreign_keys=ON"))
+    except Exception as exc:
+        app.logger.warning("Could not ensure nullable user_id: %s", exc)
+
+
 def _ensure_reservation_table_number_column() -> None:
+    _ensure_guest_nullable_user_id()
     try:
         from sqlalchemy import inspect, text
         insp = inspect(db.engine)
@@ -468,6 +547,28 @@ def create_reservation():
     )
     db.session.add(reservation)
     db.session.commit()
+    booking_summary = (
+        f"Taverna Yamas — Tischreservierung #{reservation.id}\n"
+        f"Gast: {guest_contact}\n"
+        f"Bereich: {zone} | Tisch Nr.: {table_number}\n"
+        f"Datum: {reservation_date.isoformat()} | Uhrzeit: {reservation_time.strftime('%H:%M')} | Gäste: {guests}"
+    )
+    _send_demo_email(f"[Taverna Yamas] Reservierung #{reservation.id}", booking_summary, DEMO_NOTIFY_EMAIL)
+    if guest_email and "@" in guest_email and "." in guest_email.split("@")[-1]:
+        guest_msg = (
+            f"Guten Tag {guest_name},\n\n"
+            f"Ihre Tischreservierung bei Taverna Yamas ist bestätigt:\n"
+            f"• Reservierungsnummer: #{reservation.id}\n"
+            f"• Bereich: {zone} | Tisch Nr.: {table_number}\n"
+            f"• Datum: {reservation_date.isoformat()} um {reservation_time.strftime('%H:%M')}\n"
+            f"• Personen: {guests}\n\n"
+            f"Wir freuen uns auf Ihren Besuch!\nTaverna Yamas"
+        )
+        _send_demo_email(
+            f"Bestätigung Ihrer Tischreservierung #{reservation.id} — Taverna Yamas",
+            guest_msg,
+            guest_email,
+        )
 
     zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
     _send_telegram_booking_alert(
