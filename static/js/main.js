@@ -507,6 +507,14 @@ function copyReceiptText() {
 }
 
 function syncDishQtyBadges() {
+    if (Array.isArray(cart) && typeof _tavernaOutOfStock !== 'undefined' && Array.isArray(_tavernaOutOfStock) && _tavernaOutOfStock.length) {
+        for (let i = cart.length - 1; i >= 0; i--) {
+            const it = cart[i];
+            if (it && ((typeof _isItemOutOfStock === 'function' && _isItemOutOfStock(it.name)) || (typeof _matchesOutOfStockText === 'function' && _matchesOutOfStockText(it.name)))) {
+                cart.splice(i, 1);
+            }
+        }
+    }
     const qtyMap = new Map();
     if (Array.isArray(cart)) {
         cart.forEach(item => {
@@ -522,6 +530,9 @@ function syncDishQtyBadges() {
 }
 
 function changeDishQty(name, priceStr, delta) {
+    if (Number(delta) > 0 && (typeof _isItemOutOfStock === 'function' && _isItemOutOfStock(name) || typeof _matchesOutOfStockText === 'function' && _matchesOutOfStockText(name))) {
+        return;
+    }
     const price = parseFloat(String(priceStr).replace('€', '').replace(',', '.').trim()) || 0;
     const idx = cart.findIndex(i => i.name === name);
     if (delta > 0) {
