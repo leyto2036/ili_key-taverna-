@@ -374,7 +374,24 @@ def create_reservation():
                               reservation_time=reservation_time, guests=guests, zone=zone)
     db.session.add(reservation)
     db.session.commit()
-    return jsonify(id=reservation.id, status=reservation.status), 201
+    subj = f"[Taverna Yamas] Tischreservierung #{reservation.id} ({reservation_date} {reservation_time.strftime('%H:%M')})"
+    body = (
+        f"Neue Tischreservierung #{reservation.id}\n"
+        f"Gast: {current_user.username} ({current_user.email})\n"
+        f"Datum: {reservation_date.isoformat()}\n"
+        f"Uhrzeit: {reservation_time.strftime('%H:%M')}\n"
+        f"Personen: {guests}\n"
+        f"Bereich: {zone}\n"
+        f"Status: {reservation.status}"
+    )
+    email_sent, email_channel, email_error = _send_demo_email(subj, body)
+    return jsonify(
+        id=reservation.id,
+        status=reservation.status,
+        email_sent=email_sent,
+        email_channel=email_channel,
+        email_error=email_error,
+    ), 201
 
 @app.get("/api/reservations/availability")
 def reservation_availability():
@@ -533,6 +550,20 @@ def create_checkout():
         db.session.add(OrderItem(order=order, menu_item_id=item.id, name=item.name,
                                  quantity=quantity, unit_price=unit))
     db.session.commit()
+    items_lines = "\n".join(
+        f"- {quantity}x {menu_items[i_id].name}" for i_id, quantity in quantity_by_id.items()
+    )
+    order_subj = f"[Taverna Yamas] Neue Bestellung #{order.id} ({'Abholung -10%' if pickup else 'Bestellung'})"
+    order_body = (
+        f"Neue Bestellung #{order.id}\n"
+        f"Kunde: {current_user.username} ({current_user.email})\n"
+        f"Art: {'Abholung (-10%)' if pickup else 'Lieferung / Vor Ort'}\n"
+        f"Zwischensumme: {subtotal} EUR\n"
+        f"Rabatt: {discount} EUR\n"
+        f"Gesamt: {total} EUR\n"
+        f"Positionen:\n{items_lines}"
+    )
+    email_sent, email_channel, email_error = _send_demo_email(order_subj, order_body)
     # Stripe receives the server-calculated final amount; client-supplied prices are ignored.
     success_url = url_for("payment_success", order_id=order.id, _external=True) + "?session_id={CHECKOUT_SESSION_ID}"
     cancel_url = url_for("payment_cancel", order_id=order.id, _external=True)
