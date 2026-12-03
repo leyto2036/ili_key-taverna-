@@ -524,6 +524,7 @@ def cancel_reservation(reservation_id: int):
 @app.get("/api/reservations/availability")
 def reservation_availability():
     """Return a simple daily seat counter; reservations are counted against 10 tables per zone."""
+    _ensure_reservation_table_number_column()
     try:
         day = date.fromisoformat(request.args.get("date", date.today().isoformat()))
     except ValueError:
