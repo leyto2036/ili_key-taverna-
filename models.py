@@ -42,7 +42,7 @@ class MenuItem(db.Model):
 
 class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
     status = db.Column(db.String(24), nullable=False, default="pending_payment")
     payment_status = db.Column(db.String(24), nullable=False, default="unpaid", index=True)
     payment_provider = db.Column(db.String(30), nullable=False, default="stripe")
@@ -75,7 +75,7 @@ class OrderItem(db.Model):
 
 class Reservation(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
     reservation_date = db.Column(db.Date, nullable=False, index=True)
     reservation_time = db.Column(db.Time, nullable=False)
     guests = db.Column(db.Integer, nullable=False)
@@ -90,7 +90,7 @@ class Reservation(db.Model):
 class ContentBlock(db.Model):
     """Saved custom description block, owned by the account that created it."""
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
     text = db.Column(db.Text, nullable=False, default="")
     image_url = db.Column(db.String(500), nullable=True)
     position = db.Column(db.Integer, nullable=False, default=0)
