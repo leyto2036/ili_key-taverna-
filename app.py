@@ -1299,26 +1299,36 @@ def api_staff_reservations():
     if not expected_token or provided_token != expected_token:
         return jsonify({"ok": False, "error": "Unauthorized"}), 401
 
-    limit = min(max(int(request.args.get("limit", 25) or 25), 1), 100)
-    rows = (
-        Reservation.query.filter(Reservation.status != "cancelled")
-        .order_by(Reservation.reservation_date.asc(), Reservation.reservation_time.asc(), Reservation.id.desc())
-        .limit(limit)
-        .all()
-    )
-    items = [
-        {
-            "id": r.id,
-            "date": r.reservation_date.isoformat() if r.reservation_date else "",
-            "time": r.reservation_time.strftime("%H:%M") if r.reservation_time else "",
-            "guests": r.guests,
-            "zone": r.zone,
-            "table_number": r.table_number,
-            "status": r.status,
-        }
-        for r in rows
-    ]
-    return jsonify({"ok": True, "reservations": items})
+    _ensure_reservation_table_number_column()
+    try:
+        limit = min(max(int(request.args.get("limit", 25) or 25), 1), 100)
+    except (TypeError, ValueError):
+        limit = 25
+
+    try:
+        rows = (
+            Reservation.query.filter(Reservation.status != "cancelled")
+            .order_by(Reservation.reservation_date.asc(), Reservation.reservation_time.asc(), Reservation.id.desc())
+            .limit(limit)
+            .all()
+        )
+        items = [
+            {
+                "id": r.id,
+                "date": r.reservation_date.isoformat() if getattr(r, "reservation_date", None) else "",
+                "time": r.reservation_time.strftime("%H:%M") if getattr(r, "reservation_time", None) else "",
+                "guests": getattr(r, "guests", 0),
+                "zone": getattr(r, "zone", "indoor"),
+                "table_number": getattr(r, "table_number", None),
+                "status": getattr(r, "status", "confirmed"),
+            }
+            for r in rows
+        ]
+        return jsonify({"ok": True, "reservations": items}), 200
+    except Exception as exc:
+        app.logger.exception("Failed to load staff reservations: %s", exc)
+        return jsonify({"ok": False, "error": "Failed to load reservations"}), 500
+
 
 @app.route("/api/staff/availability", methods=["POST"])
 def api_update_menu_availability():
