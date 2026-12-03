@@ -381,6 +381,19 @@ def _send_telegram_booking_alert(text: str) -> None:
         app.logger.warning("Telegram booking alert failed: %s", exc)
 
 
+
+def _ensure_reservation_table_number_column() -> None:
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        if "reservation" in insp.get_table_names():
+            cols = {c["name"] for c in insp.get_columns("reservation")}
+            if "table_number" not in cols:
+                with db.engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
+    except Exception as exc:
+        app.logger.warning("Could not ensure table_number column: %s", exc)
+
 def _is_table_busy(
     reservation_date: date,
     reservation_time: datetime_time,
@@ -405,6 +418,7 @@ def _is_table_busy(
 @app.post("/api/reservations")
 @login_required
 def create_reservation():
+    _ensure_reservation_table_number_column()
     data = request.get_json(silent=True) or request.form
     try:
         reservation_date = date.fromisoformat(data.get("date", ""))
