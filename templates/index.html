@@ -14,9 +14,9 @@
    target="_blank"
    rel="noopener noreferrer"
    class="ty-top-left-route-badge"
-   title="{ 'Проложить маршрут в Google Maps' if current_lang == 'ru' else ('Route in Google Maps' if current_lang == 'en' else 'Route in Google Maps') }">
-    <i class="fas fa-map-marker-alt"></i>
-    <span>{ 'Маршрут' if current_lang == 'ru' else ('Route' if current_lang == 'en' else 'Route') }</span>
+   aria-label="{{ 'Проложить маршрут в Google Maps' if current_lang == 'ru' else ('Route in Google Maps' if current_lang == 'en' else 'Route in Google Maps') }}"
+   title="{{ 'Проложить маршрут в Google Maps' if current_lang == 'ru' else ('Route in Google Maps' if current_lang == 'en' else 'Route in Google Maps') }}">
+    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
 </a>
 <body data-theme="light">
 <div class="sticky-top bg-dark text-white border-bottom border-warning border-opacity-50 shadow py-2 px-2 px-md-4" id="stickyTopHeader" style="z-index: 1030;">
@@ -77,10 +77,13 @@
             </div>
             <p class="lead mb-3 text-light px-2">{{ t.subtitle }}</p>
 
-            <div class="mb-4 d-flex align-items-center justify-content-center gap-2">
+            <div class="mb-4 d-flex flex-wrap align-items-center justify-content-center gap-2">
                 <button type="button" class="btn btn-outline-warning px-4 py-2 fw-bold rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#tablesModal">
                     <i class="fas fa-calendar-check me-2"></i><span>{{ t.reserve_btn }}</span>
                 </button>
+                <a href="{{ url_for('about') }}" class="btn btn-outline-light px-4 py-2 fw-bold rounded-pill shadow-sm">
+                    <i class="fas fa-store me-2"></i><span>{{ 'О нас' if current_lang == 'ru' else ('About us' if current_lang == 'en' else 'Über uns') }}</span>
+                </a>
             </div>
 
             <button class="btn btn-warning btn-lg px-5 py-3 fw-bold shadow-lg text-dark" data-bs-toggle="modal" data-bs-target="#orderModal">
