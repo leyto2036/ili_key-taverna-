@@ -393,7 +393,7 @@ def _ensure_guest_nullable_user_id() -> None:
             conn.execute(text("PRAGMA foreign_keys=OFF"))
             if "reservation" in tables:
                 col_info = {c["name"]: c for c in insp.get_columns("reservation")}
-                if "user_id" in col_info and col_info["user_id"].get("notnull"):
+                if "user_id" in col_info and not col_info["user_id"].get("nullable", True):
                     conn.execute(
                         text(
                             """CREATE TABLE reservation__new (
@@ -419,7 +419,7 @@ def _ensure_guest_nullable_user_id() -> None:
                     conn.execute(text("ALTER TABLE reservation__new RENAME TO reservation"))
             if "order" in tables:
                 ocol_info = {c["name"]: c for c in insp.get_columns("order")}
-                if "user_id" in ocol_info and ocol_info["user_id"].get("notnull"):
+                if "user_id" in ocol_info and onot col_info["user_id"].get("nullable", True):
                     conn.execute(
                         text(
                             """CREATE TABLE order__new (
