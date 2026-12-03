@@ -917,3 +917,70 @@ body[data-theme="light"] .offcanvas {
     padding: 0.3rem 0.6rem !important;
     font-size: 0.8rem !important;
 }
+
+
+/* === UNIFIED SINGLE-ROW PICKUP & PARTNERS BAR === */
+.ty-top-left-route-badge {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 1060;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: rgba(26, 28, 34, 0.86);
+    color: #f4f1ea;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.ty-top-left-route-badge:hover {
+    background: #ffc107;
+    color: #14161b;
+}
+#pickupAndPartnersBar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.65rem !important;
+}
+#pickupAndPartnersBar .pickup-standalone-btn {
+    flex: 1 1 320px !important;
+    min-width: 260px !important;
+    padding: 0.52rem 1.4rem !important;
+    font-size: clamp(1rem, 1.8vw, 1.2rem) !important;
+    white-space: nowrap !important;
+}
+#pickupAndPartnersBar #deliveryPartnersRow {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    flex: 1 1 340px !important;
+    width: auto !important;
+    gap: 0.45rem !important;
+}
+#pickupAndPartnersBar #deliveryPartnersRow > a,
+#pickupAndPartnersBar #deliveryPartnersRow > button {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 92px !important;
+    padding: 0.48rem 0.85rem !important;
+    font-size: 0.9rem !important;
+    white-space: nowrap !important;
+}
+@media (max-width: 900px) {
+    #pickupAndPartnersBar .pickup-standalone-btn,
+    #pickupAndPartnersBar #deliveryPartnersRow {
+        flex: 1 1 100% !important;
+    }
+    #pickupAndPartnersBar .pickup-standalone-btn {
+        white-space: normal !important;
+    }
+}
