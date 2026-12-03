@@ -294,13 +294,14 @@ async function reserveTable(event) {
     if (feedbackEl) feedbackEl.textContent = '';
 
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const headers = { 'Content-Type': 'application/json' };
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
     if (csrfMeta && csrfMeta.content) headers['X-CSRFToken'] = csrfMeta.content;
 
     try {
         const resp = await fetch('/api/reservations', {
             method: 'POST',
             headers,
+            credentials: 'same-origin',
             body: JSON.stringify({
                 date: dateVal,
                 time: timeVal,
@@ -309,7 +310,18 @@ async function reserveTable(event) {
                 table_number: tableVal
             })
         });
-        const data = await resp.json().catch(() => ({}));
+
+        const contentType = resp.headers.get('content-type') || '';
+        const data = contentType.includes('application/json')
+            ? await resp.json().catch(() => ({}))
+            : {};
+
+        if (resp.status === 401 || resp.redirected || !contentType.includes('application/json')) {
+            const msg = 'Для бронирования необходимо войти в аккаунт (обновите страницу и выполните вход).';
+            if (feedbackEl) feedbackEl.textContent = msg;
+            alert(msg);
+            return;
+        }
 
         if (resp.status === 409) {
             const msg = data.error || 'Этот столик на выбранную дату и время уже забронирован. Выберите другой столик, дату или время.';
@@ -317,14 +329,15 @@ async function reserveTable(event) {
             alert(msg);
             return;
         }
-        if (!resp.ok) {
-            const msg = data.error || 'Не удалось оформить бронь. Проверьте вход в аккаунт и данные формы.';
+
+        if (!resp.ok || !data.id) {
+            const msg = data.error || 'Не удалось оформить бронь.';
             if (feedbackEl) feedbackEl.textContent = msg;
             alert(msg);
             return;
         }
 
-        alert(`Бронь #${data.id} подтверждена! Столик №${data.table_number} (${data.zone}), ${dateVal} ${timeVal}.`);
+        alert(`Бронь #${data.id} подтверждена! Столик №${data.table_number ?? tableVal} (${data.zone ?? zoneVal}), ${dateVal} ${timeVal}.`);
         const modalEl = document.getElementById('tablesModal');
         const modal = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
         if (modal) modal.hide();
