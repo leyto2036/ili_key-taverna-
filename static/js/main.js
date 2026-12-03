@@ -280,7 +280,7 @@ function toggleTheme() {
     }
 }
 
-function reserveTable(event) {
+async function reserveTable(event) {
     if (event) event.preventDefault();
     const form = event && event.target && event.target.tagName === 'FORM'
         ? event.target
@@ -288,60 +288,77 @@ function reserveTable(event) {
     const dateVal = form?.querySelector('#resDate, input[type="date"], input[name="date"]')?.value || '';
     const timeVal = form?.querySelector('#resTime, input[type="time"], input[name="time"]')?.value || '';
     const guestsVal = form?.querySelector('#resPersons, input[type="number"], input[name="guests"], input[name="persons"]')?.value || '2';
-    const zoneVal = form?.querySelector('select[name="zone"]')?.value || 'indoor';
-
-    const demoEmail = 'lehanefodov@gmail.com';
-    const summaryText = [
-        'Taverna Yamas — Tischreservierung (Demo)',
-        `Ziel-E-Mail: ${demoEmail}`,
-        `Datum: ${dateVal || '-'}`,
-        `Uhrzeit: ${timeVal || '-'}`,
-        `Personen: ${guestsVal}`,
-        `Bereich: ${zoneVal}`
-    ].join('\n');
+    const zoneVal = form?.querySelector('#resZone, select[name="zone"]')?.value || 'indoor';
+    const tableVal = form?.querySelector('#resTable, select[name="table_number"]')?.value || 'auto';
+    const feedbackEl = document.getElementById('reserveFeedback');
+    if (feedbackEl) feedbackEl.textContent = '';
 
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const headers = { 'Content-Type': 'application/json' };
     if (csrfMeta && csrfMeta.content) headers['X-CSRFToken'] = csrfMeta.content;
 
-    if (dateVal && timeVal) {
-        fetch('/api/reservations', {
+    try {
+        const resp = await fetch('/api/reservations', {
             method: 'POST',
             headers,
             body: JSON.stringify({
                 date: dateVal,
                 time: timeVal,
                 guests: Number(guestsVal) || 2,
-                zone: zoneVal
+                zone: zoneVal,
+                table_number: tableVal
             })
-        }).catch(() => {});
-    }
+        });
+        const data = await resp.json().catch(() => ({}));
 
-    fetch('/api/demo/notify', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-            kind: 'reservation',
-            recipient: demoEmail,
-            summary: summaryText
-        })
-    })
-    .then(r => r.json().catch(() => ({})))
-    .then(info => {
-        if (info && info.email_sent) {
-            alert(`Vielen Dank! Reservierung wurde real an ${demoEmail} gesendet.`);
-        } else {
-            const mailtoUrl = `mailto:${demoEmail}?subject=${encodeURIComponent('Taverna Yamas Demo — Tischreservierung')}&body=${encodeURIComponent(summaryText)}`;
-            alert(`Бронь зафиксирована. Реальная отправка почты на ${demoEmail} сработает автоматически после добавления RESEND_API_KEY или SMTP_* в окружение. Можно также открыть почтовый клиент: ${mailtoUrl}`);
+        if (resp.status === 409) {
+            const msg = data.error || 'Этот столик на выбранную дату и время уже забронирован. Выберите другой столик, дату или время.';
+            if (feedbackEl) feedbackEl.textContent = msg;
+            alert(msg);
+            return;
         }
-    })
-    .catch(() => {
-        alert(`Reservierung erfasst (${demoEmail}).`);
-    });
+        if (!resp.ok) {
+            const msg = data.error || 'Не удалось оформить бронь. Проверьте вход в аккаунт и данные формы.';
+            if (feedbackEl) feedbackEl.textContent = msg;
+            alert(msg);
+            return;
+        }
 
-    const modalEl = document.getElementById('tablesModal');
-    const modal = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
-    if (modal) modal.hide();
+        alert(`Бронь #${data.id} подтверждена! Столик №${data.table_number} (${data.zone}), ${dateVal} ${timeVal}.`);
+        const modalEl = document.getElementById('tablesModal');
+        const modal = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
+        if (modal) modal.hide();
+    } catch (err) {
+        alert('Ошибка сети при отправке брони.');
+    }
+}
+
+async function cancelBookingById(bookingIdArg) {
+    const inputEl = document.getElementById('cancelBookingId');
+    const id = bookingIdArg || (inputEl ? inputEl.value.trim() : '');
+    if (!id) {
+        alert('Введите номер брони для отмены.');
+        return;
+    }
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const headers = { 'Content-Type': 'application/json' };
+    if (csrfMeta && csrfMeta.content) headers['X-CSRFToken'] = csrfMeta.content;
+
+    try {
+        const resp = await fetch(`/api/reservations/${encodeURIComponent(id)}/cancel`, {
+            method: 'POST',
+            headers
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+            alert(data.error || 'Не удалось отменить бронь.');
+            return;
+        }
+        alert(data.message || `Бронь #${id} отменена.`);
+        if (inputEl) inputEl.value = '';
+    } catch (err) {
+        alert('Ошибка сети при отмене брони.');
+    }
 }
 
 function toggleMenuColumn() {

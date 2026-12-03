@@ -357,6 +357,51 @@ def account():
     reservations = Reservation.query.filter_by(user_id=current_user.id).order_by(Reservation.reservation_date.desc()).all()
     return render_template_string("""<!doctype html><meta charset='utf-8'><title>My account</title><h1>My account</h1><p>{{ user.username }} · {{ user.email }}</p><form method='post' action='{{ url_for("logout") }}'><input type='hidden' name='csrf_token' value='{{ csrf_token() }}'><button>Log out</button></form><h2>Orders</h2>{% for o in orders %}<p>Order #{{ o.id }} — {{ o.status }} / {{ o.payment_status }} — {{ o.total|money }}{% for item in o.items %}<br>{{ item.quantity }} × {{ item.name }}{% endfor %}</p>{% else %}<p>No orders yet.</p>{% endfor %}<h2>Reservations</h2>{% for r in reservations %}<p>{{ r.reservation_date }} {{ r.reservation_time }} · {{ r.guests }} guests · {{ r.zone }} — {{ r.status }}</p>{% else %}<p>No reservations yet.</p>{% endfor %}<p><a href='{{ url_for("index") }}'>Back to restaurant</a></p>""", user=current_user, orders=orders, reservations=reservations)
 
+from datetime import datetime as _dt, timedelta as _td
+
+
+def _send_telegram_booking_alert(text: str) -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    allowed_raw = (
+        os.environ.get("TELEGRAM_BOOKING_CHAT_ID", "").strip()
+        or os.environ.get("TELEGRAM_ALLOWED_USER_IDS", "").strip()
+    )
+    if not token or not allowed_raw:
+        return
+    chat_id = allowed_raw.split(",")[0].strip()
+    if not chat_id:
+        return
+    try:
+        requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id, "text": text},
+            timeout=10,
+        )
+    except Exception as exc:
+        app.logger.warning("Telegram booking alert failed: %s", exc)
+
+
+def _is_table_busy(
+    reservation_date: date,
+    reservation_time: datetime_time,
+    zone: str,
+    table_number: int,
+    window_minutes: int = 120,
+) -> bool:
+    target_dt = _dt.combine(reservation_date, reservation_time)
+    existing = Reservation.query.filter_by(
+        reservation_date=reservation_date,
+        zone=zone,
+        table_number=table_number,
+        status="confirmed",
+    ).all()
+    for r in existing:
+        existing_dt = _dt.combine(r.reservation_date, r.reservation_time)
+        if abs((target_dt - existing_dt).total_seconds()) < window_minutes * 60:
+            return True
+    return False
+
+
 @app.post("/api/reservations")
 @login_required
 def create_reservation():
@@ -366,14 +411,58 @@ def create_reservation():
         reservation_time = datetime_time.fromisoformat(data.get("time", ""))
         guests = int(data.get("guests", data.get("persons", "")))
     except (TypeError, ValueError):
-        return jsonify(error="Provide valid date, time and guest count."), 400
-    zone = data.get("zone", "indoor")
+        return jsonify(error="Укажите корректные дату, время и количество гостей."), 400
+
+    zone = (data.get("zone") or "indoor").strip().lower()
     if reservation_date < date.today() or not 1 <= guests <= 10 or zone not in {"indoor", "terrace"}:
-        return jsonify(error="Date, guest count or zone is invalid."), 400
-    reservation = Reservation(user_id=current_user.id, reservation_date=reservation_date,
-                              reservation_time=reservation_time, guests=guests, zone=zone)
+        return jsonify(error="Неверная дата, число гостей или зона."), 400
+
+    raw_table = data.get("table_number")
+    if raw_table not in (None, "", "auto"):
+        try:
+            table_number = int(raw_table)
+        except (TypeError, ValueError):
+            return jsonify(error="Некорректный номер столика."), 400
+        if not 1 <= table_number <= 10:
+            return jsonify(error="Номер столика должен быть от 1 до 10."), 400
+        if _is_table_busy(reservation_date, reservation_time, zone, table_number):
+            return jsonify(
+                error="Этот столик на выбранную дату и время уже забронирован. Выберите другой столик, другое время или дату.",
+                code="TABLE_BUSY",
+            ), 409
+    else:
+        table_number = next(
+            (n for n in range(1, 11) if not _is_table_busy(reservation_date, reservation_time, zone, n)),
+            None,
+        )
+        if table_number is None:
+            return jsonify(
+                error="На выбранную дату и время в этой зоне свободных столиков нет. Выберите другую дату, время или зону.",
+                code="NO_TABLES_AVAILABLE",
+            ), 409
+
+    reservation = Reservation(
+        user_id=current_user.id,
+        reservation_date=reservation_date,
+        reservation_time=reservation_time,
+        guests=guests,
+        zone=zone,
+        table_number=table_number,
+        status="confirmed",
+    )
     db.session.add(reservation)
     db.session.commit()
+
+    zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
+    _send_telegram_booking_alert(
+        f"🍽 Новая бронь #{reservation.id}\n"
+        f"Столик: №{reservation.table_number} ({zone_label})\n"
+        f"Дата: {reservation.reservation_date.isoformat()}\n"
+        f"Время: {reservation.reservation_time.strftime('%H:%M')}\n"
+        f"Гостей: {reservation.guests}\n"
+        f"Клиент: {current_user.username} ({current_user.email})"
+    )
+
     subj = f"[Taverna Yamas] Tischreservierung #{reservation.id} ({reservation_date} {reservation_time.strftime('%H:%M')})"
     body = (
         f"Neue Tischreservierung #{reservation.id}\n"
@@ -381,17 +470,43 @@ def create_reservation():
         f"Datum: {reservation_date.isoformat()}\n"
         f"Uhrzeit: {reservation_time.strftime('%H:%M')}\n"
         f"Personen: {guests}\n"
-        f"Bereich: {zone}\n"
+        f"Bereich: {zone} (Tisch #{table_number})\n"
         f"Status: {reservation.status}"
     )
     email_sent, email_channel, email_error = _send_demo_email(subj, body)
     return jsonify(
         id=reservation.id,
+        table_number=reservation.table_number,
+        zone=reservation.zone,
         status=reservation.status,
         email_sent=email_sent,
         email_channel=email_channel,
         email_error=email_error,
     ), 201
+
+
+@app.post("/api/reservations/<int:reservation_id>/cancel")
+@login_required
+def cancel_reservation(reservation_id: int):
+    reservation = Reservation.query.get_or_404(reservation_id)
+    if reservation.user_id != current_user.id and not getattr(current_user, "is_admin", False):
+        return jsonify(error="Нет прав на отмену этой брони."), 403
+    if reservation.status == "cancelled":
+        return jsonify(id=reservation.id, status=reservation.status, message="Бронь уже отменена.")
+
+    reservation.status = "cancelled"
+    db.session.commit()
+
+    zone_label = "Зал (Indoor)" if reservation.zone == "indoor" else "Терраса (Terrace)"
+    _send_telegram_booking_alert(
+        f"❌ Отмена брони #{reservation.id}\n"
+        f"Столик: №{reservation.table_number or '-'} ({zone_label})\n"
+        f"Дата: {reservation.reservation_date.isoformat()}\n"
+        f"Время: {reservation.reservation_time.strftime('%H:%M')}\n"
+        f"Клиент: {current_user.username}"
+    )
+    return jsonify(id=reservation.id, status=reservation.status, message="Бронирование отменено.")
+
 
 @app.get("/api/reservations/availability")
 def reservation_availability():
@@ -400,11 +515,15 @@ def reservation_availability():
         day = date.fromisoformat(request.args.get("date", date.today().isoformat()))
     except ValueError:
         return jsonify(error="Invalid date."), 400
-    occupied = {zone: Reservation.query.filter_by(reservation_date=day, zone=zone, status="confirmed").count()
-                for zone in ("indoor", "terrace")}
-    return jsonify(date=day.isoformat(), indoor_free=max(0, 10 - occupied["indoor"]),
-                   terrace_free=max(0, 10 - occupied["terrace"]))
-
+    occupied = {
+        zone: Reservation.query.filter_by(reservation_date=day, zone=zone, status="confirmed").count()
+        for zone in ("indoor", "terrace")
+    }
+    return jsonify(
+        date=day.isoformat(),
+        indoor_free=max(0, 10 - occupied["indoor"]),
+        terrace_free=max(0, 10 - occupied["terrace"]),
+    )
 
 DEMO_NOTIFY_EMAIL = os.environ.get("DEMO_NOTIFY_EMAIL", "lehanefodov@gmail.com")
 

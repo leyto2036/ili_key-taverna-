@@ -80,6 +80,7 @@ class Reservation(db.Model):
     reservation_time = db.Column(db.Time, nullable=False)
     guests = db.Column(db.Integer, nullable=False)
     zone = db.Column(db.String(16), nullable=False)  # indoor or terrace
+    table_number = db.Column(db.Integer, nullable=True)
     status = db.Column(db.String(24), nullable=False, default="confirmed", index=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 

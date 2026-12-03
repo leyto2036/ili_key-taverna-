@@ -483,6 +483,29 @@
                     </div>
                     <form onsubmit="reserveTable(event)">
                         <div class="mb-3">
+                            <label for="resZone" class="form-label small fw-bold">Зона / Bereich</label>
+                            <select class="form-select" id="resZone" name="zone">
+                                <option value="indoor">Зал (Indoor)</option>
+                                <option value="terrace">Терраса (Terrace)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resTable" class="form-label small fw-bold">Столик / Tisch</label>
+                            <select class="form-select" id="resTable" name="table_number">
+                                <option value="auto">Любой свободный (1–10)</option>
+                                <option value="1">Столик №1</option>
+                                <option value="2">Столик №2</option>
+                                <option value="3">Столик №3</option>
+                                <option value="4">Столик №4</option>
+                                <option value="5">Столик №5</option>
+                                <option value="6">Столик №6</option>
+                                <option value="7">Столик №7</option>
+                                <option value="8">Столик №8</option>
+                                <option value="9">Столик №9</option>
+                                <option value="10">Столик №10</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
                             <label for="resDate" class="form-label small fw-bold">{{ t.date_label }}</label>
                             <input type="date" class="form-control" required id="resDate">
                         </div>
@@ -494,8 +517,14 @@
                             <label for="resPersons" class="form-label small fw-bold">{{ t.persons_label }}</label>
                             <input type="number" class="form-control" min="1" max="10" value="2" required id="resPersons">
                         </div>
+                        <div id="reserveFeedback" class="small text-danger mb-2"></div>
                         <button type="submit" class="btn btn-warning w-100 fw-bold text-dark py-2">{{ t.reserve_submit }}</button>
                     </form>
+                    <hr class="my-3">
+                    <div class="input-group input-group-sm">
+                        <input type="number" min="1" class="form-control" id="cancelBookingId" placeholder="№ брони для отмены">
+                        <button type="button" class="btn btn-outline-danger" onclick="cancelBookingById()">Отменить бронь</button>
+                    </div>
                 </div>
             </div>
         </div>
