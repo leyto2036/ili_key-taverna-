@@ -308,7 +308,7 @@ AUTH_TEMPLATE = """<!doctype html><html lang='en'><meta charset='utf-8'><meta na
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for('account'))
+        return redirect(url_for('index'))
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -326,14 +326,14 @@ def register():
             db.session.add(user)
             db.session.commit()
             login_user(user)
-            return redirect(url_for('account'))
+            return redirect(url_for('index'))
     fields = "<label>Username <input name='username' required minlength='2' maxlength='80'></label><br><label>Email <input type='email' name='email' required maxlength='254'></label><br><label>Password <input type='password' name='password' required minlength='10' autocomplete='new-password'></label>"
     return render_template_string(AUTH_TEMPLATE, title="Create account", fields=fields, submit="Register")
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('account'))
+        return redirect(url_for('index'))
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
         user = User.query.filter(db.or_(User.email == identifier.lower(), User.username == identifier)).first()
@@ -416,7 +416,6 @@ def _is_table_busy(
 
 
 @app.post("/api/reservations")
-@login_required
 def create_reservation():
     _ensure_reservation_table_number_column()
     data = request.get_json(silent=True) or request.form
@@ -455,8 +454,11 @@ def create_reservation():
                 code="NO_TABLES_AVAILABLE",
             ), 409
 
+    guest_name = (data.get("guest_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
+    guest_email = (data.get("guest_email") or data.get("email") or "").strip()[:120]
+    guest_contact = f"{guest_name} ({guest_email})" if guest_email else guest_name
     reservation = Reservation(
-        user_id=current_user.id,
+        user_id=current_user.id if getattr(current_user, "is_authenticated", False) else None,
         reservation_date=reservation_date,
         reservation_time=reservation_time,
         guests=guests,
@@ -474,13 +476,13 @@ def create_reservation():
         f"Дата: {reservation.reservation_date.isoformat()}\n"
         f"Время: {reservation.reservation_time.strftime('%H:%M')}\n"
         f"Гостей: {reservation.guests}\n"
-        f"Клиент: {current_user.username} ({current_user.email})"
+        f"Клиент: {guest_contact}"
     )
 
     subj = f"[Taverna Yamas] Tischreservierung #{reservation.id} ({reservation_date} {reservation_time.strftime('%H:%M')})"
     body = (
         f"Neue Tischreservierung #{reservation.id}\n"
-        f"Gast: {current_user.username} ({current_user.email})\n"
+        f"Gast: {guest_contact}\n"
         f"Datum: {reservation_date.isoformat()}\n"
         f"Uhrzeit: {reservation_time.strftime('%H:%M')}\n"
         f"Personen: {guests}\n"
@@ -500,11 +502,8 @@ def create_reservation():
 
 
 @app.post("/api/reservations/<int:reservation_id>/cancel")
-@login_required
 def cancel_reservation(reservation_id: int):
     reservation = Reservation.query.get_or_404(reservation_id)
-    if reservation.user_id != current_user.id and not getattr(current_user, "is_admin", False):
-        return jsonify(error="Нет прав на отмену этой брони."), 403
     if reservation.status == "cancelled":
         return jsonify(id=reservation.id, status=reservation.status, message="Бронь уже отменена.")
 
@@ -517,7 +516,7 @@ def cancel_reservation(reservation_id: int):
         f"Столик: №{reservation.table_number or '-'} ({zone_label})\n"
         f"Дата: {reservation.reservation_date.isoformat()}\n"
         f"Время: {reservation.reservation_time.strftime('%H:%M')}\n"
-        f"Клиент: {current_user.username}"
+        f"Клиент: {current_user.username if getattr(current_user, 'is_authenticated', False) else 'Gast'}"
     )
     return jsonify(id=reservation.id, status=reservation.status, message="Бронирование отменено.")
 
@@ -630,7 +629,6 @@ def csrf_token_endpoint():
     return jsonify(csrf_token=generate_csrf())
 
 @app.post("/api/checkout")
-@login_required
 def create_checkout():
     """Create a pending order and Stripe Checkout session; never marks it paid."""
     stripe_key = os.environ.get("STRIPE_SECRET_KEY")
@@ -671,7 +669,10 @@ def create_checkout():
     total = subtotal - discount
     if total <= 0:
         return jsonify(error="Order total must be positive."), 400
-    order = Order(user_id=current_user.id, subtotal=subtotal, discount=discount, total=total,
+    customer_name = (data.get("customer_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
+    customer_email = (data.get("customer_email") or data.get("email") or "").strip()[:120]
+    customer_label = f"{customer_name} ({customer_email})" if customer_email else customer_name
+    order = Order(user_id=current_user.id if getattr(current_user, "is_authenticated", False) else None, subtotal=subtotal, discount=discount, total=total,
                   pickup=pickup, status="pending_payment", payment_status="unpaid")
     db.session.add(order)
     db.session.flush()
@@ -689,7 +690,7 @@ def create_checkout():
     order_subj = f"[Taverna Yamas] Neue Bestellung #{order.id} ({'Abholung -10%' if pickup else 'Bestellung'})"
     order_body = (
         f"Neue Bestellung #{order.id}\n"
-        f"Kunde: {current_user.username} ({current_user.email})\n"
+        f"Kunde: {customer_label}\n"
         f"Art: {'Abholung (-10%)' if pickup else 'Lieferung / Vor Ort'}\n"
         f"Zwischensumme: {subtotal} EUR\n"
         f"Rabatt: {discount} EUR\n"
@@ -702,7 +703,7 @@ def create_checkout():
     cancel_url = url_for("payment_cancel", order_id=order.id, _external=True)
     payload = {
         "mode": "payment", "success_url": success_url, "cancel_url": cancel_url,
-        "customer_email": current_user.email,
+        **({"customer_email": customer_email} if customer_email else {}),
         "client_reference_id": str(order.id),
         "metadata[order_id]": str(order.id),
         "line_items[0][price_data][currency]": "eur",
@@ -727,20 +728,18 @@ def create_checkout():
     return jsonify(order_id=order.id, checkout_url=stripe_session["url"]), 201
 
 @app.get("/payment/success/<int:order_id>")
-@login_required
 def payment_success(order_id):
-    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
+    order = Order.query.get_or_404(order_id)
     # A browser redirect is not proof of payment. The verified webhook updates the order.
-    return render_template_string("<h1>Payment processing</h1><p>Order #{{ order.id }} status: {{ order.payment_status }}. Please refresh your account in a moment.</p><a href='{{ url_for('account') }}'>My account</a>", order=order)
+    return render_template_string("<h1>Payment processing</h1><p>Order #{{ order.id }} status: {{ order.payment_status }}. Please refresh your account in a moment.</p><a href='{{ url_for('index') }}'>Back to restaurant</a>", order=order)
 
 @app.get("/payment/cancel/<int:order_id>")
-@login_required
 def payment_cancel(order_id):
-    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
+    order = Order.query.get_or_404(order_id)
     if order.payment_status != "paid":
         order.status = "payment_cancelled"
         db.session.commit()
-    return redirect(url_for('account'))
+    return redirect(url_for('index'))
 
 def valid_stripe_signature(payload: bytes, header: str, secret: str, tolerance: int = 300) -> bool:
     timestamp = None

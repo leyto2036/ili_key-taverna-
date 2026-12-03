@@ -316,8 +316,8 @@ async function reserveTable(event) {
             ? await resp.json().catch(() => ({}))
             : {};
 
-        if (resp.status === 401 || resp.redirected || !contentType.includes('application/json')) {
-            const msg = 'Для бронирования необходимо войти в аккаунт (обновите страницу и выполните вход).';
+        if (!contentType.includes('application/json')) {
+            const msg = 'Неожиданный ответ сервера при бронировании.';
             if (feedbackEl) feedbackEl.textContent = msg;
             alert(msg);
             return;
