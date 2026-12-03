@@ -1289,7 +1289,8 @@ function applyOutOfStockStateToDom(outList) {
     _tavernaOutOfStock = Array.isArray(outList) ? outList : [];
     const cards = document.querySelectorAll('.menu-dish-item, .bar-item-card, [data-dish-name], [data-item-name], .menu-item, .bar-item, .dish-card');
     cards.forEach(card => {
-        const explicitName = card.getAttribute('data-dish-name') || card.getAttribute('data-item-name') || '';
+        const canonEl = card.querySelector('[data-ty-canon-name], [data-canonical-name]');
+        const explicitName = card.getAttribute('data-dish-name') || card.getAttribute('data-item-name') || (canonEl ? (canonEl.getAttribute('data-ty-canon-name') || canonEl.getAttribute('data-canonical-name') || '') : '');
         const heading = card.querySelector('h6, h5, .card-title');
         const nameText = (explicitName || (heading ? heading.textContent : '') || card.textContent || '').trim();
         const isOut = _matchesOutOfStockText(nameText);

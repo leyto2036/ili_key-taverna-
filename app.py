@@ -509,6 +509,12 @@ def create_checkout():
     menu_items = {item.id: item for item in MenuItem.query.filter(MenuItem.id.in_(quantity_by_id), MenuItem.is_available.is_(True)).all()}
     if set(menu_items) != set(quantity_by_id):
         return jsonify(error="One or more menu items are unavailable."), 400
+    out_of_stock_set = {str(x).strip().lower() for x in _load_out_of_stock() if str(x).strip()}
+    if out_of_stock_set:
+        for m_item in menu_items.values():
+            m_name = (m_item.name or "").strip().lower()
+            if m_name in out_of_stock_set or str(m_item.id) in out_of_stock_set:
+                return jsonify(error="One or more menu items are currently out of stock."), 400
     pickup = str(data.get("pickup", "true")).lower() not in {"false", "0", "no"}
     subtotal = sum((Decimal(menu_items[i].price) * qty for i, qty in quantity_by_id.items()), Decimal("0")).quantize(CENT)
     discount = (subtotal * PICKUP_DISCOUNT).quantize(CENT, rounding=ROUND_HALF_UP) if pickup else Decimal("0.00")
