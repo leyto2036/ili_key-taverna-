@@ -98,7 +98,7 @@ def fetch_full_menu() -> list[dict]:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if isinstance(data, dict) and isinstance(data.get("items"), list) and data["items"]:
-                return data["items"]
+              return data["items"]
     except Exception:
         pass
     return [
@@ -157,13 +157,13 @@ def build_menu_page_keyboard(page: int = 0, page_size: int = 8) -> tuple[str, di
         lines.append(f"{status_icon} {name}{price_part}")
         if is_out:
             rows.append([{
-                "text": f"Вернуть: {name[:22]}",
-                "callback_data": f"i:{item_id}:{page}"[:60],
+              "text": f"Вернуть: {name[:22]}",
+              "callback_data": f"i:{item_id}:{page}"[:60],
             }])
         else:
             rows.append([{
-                "text": f"Отменить: {name[:22]}",
-                "callback_data": f"o:{item_id}:{page}"[:60],
+              "text": f"Отменить: {name[:22]}",
+              "callback_data": f"o:{item_id}:{page}"[:60],
             }])
 
     nav_row: list[dict] = []
@@ -300,57 +300,57 @@ def handle_callback(cq: dict) -> None:
     page = int(parts[-1]) if len(parts) >= 2 and parts[-1].lstrip("-").isdigit() else 0
 
     try:
-          if kind == "m" and len(parts) >= 2:
-              sub = parts[1]
-              if sub == "menu":
-                  txt, kb = build_menu_page_keyboard(page)
-                  if chat_id and message_id:
-                      edit_message(chat_id, message_id, txt, reply_markup=kb)
-                  if cq_id:
-                      answer_callback(cq_id)
-                  return
-              if sub == "res":
-                  res_txt = fetch_reservations_summary()
-                  back_kb = {"inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]}
-                  if chat_id and message_id:
-                      edit_message(chat_id, message_id, res_txt, reply_markup=back_kb)
-                  if cq_id:
-                      answer_callback(cq_id)
-                  return
-              if sub == "home":
-                  txt, kb = build_main_menu_keyboard()
-                  if chat_id and message_id:
-                      edit_message(chat_id, message_id, txt, reply_markup=kb)
-                  if cq_id:
-                      answer_callback(cq_id)
-                  return
+        if kind == "m" and len(parts) >= 2:
+            sub = parts[1]
+            if sub == "menu":
+                txt, kb = build_menu_page_keyboard(page)
+                if chat_id and message_id:
+                    edit_message(chat_id, message_id, txt, reply_markup=kb)
+                if cq_id:
+                    answer_callback(cq_id)
+                return
+            if sub == "res":
+                res_txt = fetch_reservations_summary()
+                back_kb = {"inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]}
+                if chat_id and message_id:
+                    edit_message(chat_id, message_id, res_txt, reply_markup=back_kb)
+                if cq_id:
+                    answer_callback(cq_id)
+                return
+            if sub == "home":
+                txt, kb = build_main_menu_keyboard()
+                if chat_id and message_id:
+                    edit_message(chat_id, message_id, txt, reply_markup=kb)
+                if cq_id:
+                    answer_callback(cq_id)
+                return
         if kind in ("pg", "p"):
             txt, kb = build_menu_page_keyboard(page)
             if chat_id and message_id:
-                edit_message(chat_id, message_id, txt, reply_markup=kb)
+              edit_message(chat_id, message_id, txt, reply_markup=kb)
             if cq_id:
-                answer_callback(cq_id)
+              answer_callback(cq_id)
         elif kind in ("out", "o") and len(parts) >= 2:
             call_staff_api("mark_out", parts[1])
             txt, kb = build_menu_page_keyboard(page)
             if chat_id and message_id:
-                edit_message(chat_id, message_id, txt, reply_markup=kb)
+              edit_message(chat_id, message_id, txt, reply_markup=kb)
             if cq_id:
-                answer_callback(cq_id, "Позиция отменена")
+              answer_callback(cq_id, "Позиция отменена")
         elif kind in ("in", "i") and len(parts) >= 2:
             call_staff_api("mark_in", parts[1])
             txt, kb = build_menu_page_keyboard(page)
             if chat_id and message_id:
-                edit_message(chat_id, message_id, txt, reply_markup=kb)
+              edit_message(chat_id, message_id, txt, reply_markup=kb)
             if cq_id:
-                answer_callback(cq_id, "Отмена снята")
+              answer_callback(cq_id, "Отмена снята")
         elif kind in ("clr", "c"):
             call_staff_api("clear")
             txt, kb = build_menu_page_keyboard(page)
             if chat_id and message_id:
-                edit_message(chat_id, message_id, txt, reply_markup=kb)
+              edit_message(chat_id, message_id, txt, reply_markup=kb)
             if cq_id:
-                answer_callback(cq_id, "Все отмены сняты")
+              answer_callback(cq_id, "Все отмены сняты")
     except Exception as exc:
         if cq_id:
             answer_callback(cq_id, f"Ошибка: {exc}")
@@ -373,22 +373,22 @@ def main() -> None:
         try:
             res = tg_request("getUpdates", {"offset": offset, "timeout": 25})
             if res.get("ok"):
-                for upd in res.get("result", []):
-                    offset = int(upd["update_id"]) + 1
-                    if upd.get("callback_query"):
-                        try:
-                            handle_callback(upd["callback_query"])
-                        except Exception as e:
-                            print("Callback error:", e)
-                        continue
-                    message = upd.get("message") or upd.get("edited_message")
-                    if message:
-                        try:
-                            handle_message(message)
-                        except Exception as e:
-                            chat_id = (message.get("chat") or {}).get("id")
-                            if chat_id is not None:
-                                send_message(chat_id, f"Ошибка при обращении к серверу: {e}")
+              for upd in res.get("result", []):
+                  offset = int(upd["update_id"]) + 1
+                  if upd.get("callback_query"):
+                      try:
+                          handle_callback(upd["callback_query"])
+                      except Exception as e:
+                          print("Callback error:", e)
+                      continue
+                  message = upd.get("message") or upd.get("edited_message")
+                  if message:
+                      try:
+                          handle_message(message)
+                      except Exception as e:
+                          chat_id = (message.get("chat") or {}).get("id")
+                          if chat_id is not None:
+                              send_message(chat_id, f"Ошибка при обращении к серверу: {e}")
         except urllib.error.URLError as e:
             print("Network error in bot polling:", e)
             time.sleep(3)
