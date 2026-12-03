@@ -419,7 +419,7 @@ def _ensure_guest_nullable_user_id() -> None:
                     conn.execute(text("ALTER TABLE reservation__new RENAME TO reservation"))
             if "order" in tables:
                 ocol_info = {c["name"]: c for c in insp.get_columns("order")}
-                if "user_id" in ocol_info and onot col_info["user_id"].get("nullable", True):
+                if "user_id" in ocol_info and not ocol_info["user_id"].get("nullable", True):
                     conn.execute(
                         text(
                             """CREATE TABLE order__new (
