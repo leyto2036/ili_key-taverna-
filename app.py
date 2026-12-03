@@ -440,7 +440,7 @@ def _ensure_guest_nullable_user_id() -> None:
                     conn.execute(
                         text(
                             """INSERT INTO order__new (id, user_id, status, total_amount, note, created_at)
-                            SELECT id, user_id, status, total_amount, note, created_at FROM "order""""
+                            SELECT id, user_id, status, total_amount, note, created_at FROM "order"
                         )
                     )
                     conn.execute(text('DROP TABLE "order"'))
