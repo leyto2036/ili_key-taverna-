@@ -940,6 +940,24 @@ def finalize_paid_order(order: Order, provider: str = "stripe") -> bool:
         db.session.commit()
     if order.telegram_status != "sent":
         notify_restaurant_telegram(order)
+    if changed:
+        try:
+            cust_name = getattr(order.user, "username", None) or "Gast"
+            cust_email = (getattr(order.user, "email", None) or "").strip()
+            lines = [
+                f"Bestellung #{order.id} wurde bezahlt ({provider}).",
+                f"Kunde: {cust_name}" + (f" ({cust_email})" if cust_email else ""),
+                f"Gesamtbetrag: EUR {order.total}",
+            ]
+            for item in order.items:
+                lines.append(f"- {item.name} x {item.quantity}")
+            body = "\n".join(lines)
+            subj = f"[Taverna Yamas] Zahlungsbestaetigung Bestellung #{order.id}"
+            _send_demo_email(subj, body, DEMO_NOTIFY_EMAIL)
+            if cust_email and cust_email.lower() != DEMO_NOTIFY_EMAIL.lower():
+                _send_demo_email(subj, body, cust_email)
+        except Exception as exc:
+            app.logger.warning("Failed to send payment email for order #%s: %s", order.id, exc)
     app.logger.info("Order #%s finalized via %s (changed=%s)", order.id, provider, changed)
     return True
 
