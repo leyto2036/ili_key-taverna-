@@ -902,16 +902,24 @@ def stripe_webhook():
     return jsonify(received=True)
 
 def notify_restaurant_telegram(order: Order) -> bool:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    raw_chat = (
+        os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+        or os.environ.get("TELEGRAM_BOOKING_CHAT_ID", "").strip()
+        or os.environ.get("TELEGRAM_ALLOWED_USER_IDS", "").strip()
+    )
+    chat_id = raw_chat.split(",")[0].strip() if raw_chat else ""
     if not token or not chat_id:
         order.telegram_status = "not_configured"
         order.telegram_error = "Telegram bot credentials are not configured."
         db.session.commit()
         app.logger.error("Telegram notification is not configured for paid order %s", order.id)
         return False
+    cust_name = getattr(order.user, "username", None) or "Gast"
+    cust_email = getattr(order.user, "email", None) or ""
+    cust_label = f"{cust_name} ({cust_email})" if cust_email else cust_name
     item_lines = [f"• {item.name} × {item.quantity} — €{Decimal(item.unit_price) * item.quantity:.2f}" for item in order.items]
-    message = (f"✅ PAID ORDER #{order.id}\nCustomer: {order.user.username} ({order.user.email})\n"
+    message = (f"✅ PAID ORDER #{order.id}\nCustomer: {cust_label}\n"
                f"Pickup: {'Yes' if order.pickup else 'No'}\n" + "\n".join(item_lines) +
                f"\nSubtotal: €{order.subtotal:.2f}\nDiscount: €{order.discount:.2f}\nTOTAL PAID: €{order.total:.2f}")
     try:
