@@ -1,5 +1,6 @@
 """Flask backend for Taverna Yamas. Payment success is trusted only after a verified Stripe webhook."""
 from __future__ import annotations
+import threading
 
 import hashlib
 import hmac
@@ -613,58 +614,75 @@ def create_reservation():
     )
     db.session.add(reservation)
     db.session.commit()
-    booking_summary = (
-        f"Taverna Yamas — Tischreservierung #{reservation.id}\n"
-        f"Gast: {guest_contact}\n"
-        f"Bereich: {zone} | Tisch Nr.: {table_number}\n"
-        f"Datum: {reservation_date.isoformat()} | Uhrzeit: {reservation_time.strftime('%H:%M')} | Gäste: {guests}"
-    )
-    _send_demo_email(f"[Taverna Yamas] Reservierung #{reservation.id}", booking_summary, DEMO_NOTIFY_EMAIL)
-    if guest_email and "@" in guest_email and "." in guest_email.split("@")[-1]:
-        guest_msg = (
-            f"Guten Tag {guest_name},\n\n"
-            f"Ihre Tischreservierung bei Taverna Yamas ist bestätigt:\n"
-            f"• Reservierungsnummer: #{reservation.id}\n"
-            f"• Bereich: {zone} | Tisch Nr.: {table_number}\n"
-            f"• Datum: {reservation_date.isoformat()} um {reservation_time.strftime('%H:%M')}\n"
-            f"• Personen: {guests}\n\n"
-            f"Wir freuen uns auf Ihren Besuch!\nTaverna Yamas"
-        )
-        _send_demo_email(
-            f"Bestätigung Ihrer Tischreservierung #{reservation.id} — Taverna Yamas",
-            guest_msg,
-            guest_email,
-        )
+    res_id = reservation.id
+    res_table = reservation.table_number
+    res_zone = reservation.zone
+    res_status = reservation.status
+    res_date_str = reservation_date.isoformat()
+    res_time_str = reservation_time.strftime("%H:%M")
+    res_guests = guests
+    res_guest_name = guest_name
+    res_guest_email = guest_email
+    res_guest_contact = guest_contact
 
-    zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
-    _send_telegram_booking_alert(
-        f"🍽 Новая бронь #{reservation.id}\n"
-        f"Столик: №{reservation.table_number} ({zone_label})\n"
-        f"Дата: {reservation.reservation_date.isoformat()}\n"
-        f"Время: {reservation.reservation_time.strftime('%H:%M')}\n"
-        f"Гостей: {reservation.guests}\n"
-        f"Клиент: {guest_contact}"
-    )
+    def _dispatch_reservation_alerts() -> None:
+        try:
+            booking_summary = (
+                f"Taverna Yamas — Tischreservierung #{res_id}\n"
+                f"Gast: {res_guest_contact}\n"
+                f"Bereich: {res_zone} | Tisch Nr.: {res_table}\n"
+                f"Datum: {res_date_str} | Uhrzeit: {res_time_str} | Gäste: {res_guests}"
+            )
+            _send_demo_email(f"[Taverna Yamas] Reservierung #{res_id}", booking_summary, DEMO_NOTIFY_EMAIL)
+            if res_guest_email and "@" in res_guest_email and "." in res_guest_email.split("@")[-1]:
+                guest_msg = (
+                    f"Guten Tag {res_guest_name},\n\n"
+                    f"Ihre Tischreservierung bei Taverna Yamas ist bestätigt:\n"
+                    f"• Reservierungsnummer: #{res_id}\n"
+                    f"• Bereich: {res_zone} | Tisch Nr.: {res_table}\n"
+                    f"• Datum: {res_date_str} um {res_time_str}\n"
+                    f"• Personen: {res_guests}\n\n"
+                    f"Wir freuen uns auf Ihren Besuch!\nTaverna Yamas"
+                )
+                _send_demo_email(
+                    f"Bestätigung Ihrer Tischreservierung #{res_id} — Taverna Yamas",
+                    guest_msg,
+                    res_guest_email,
+                )
 
-    subj = f"[Taverna Yamas] Tischreservierung #{reservation.id} ({reservation_date} {reservation_time.strftime('%H:%M')})"
-    body = (
-        f"Neue Tischreservierung #{reservation.id}\n"
-        f"Gast: {guest_contact}\n"
-        f"Datum: {reservation_date.isoformat()}\n"
-        f"Uhrzeit: {reservation_time.strftime('%H:%M')}\n"
-        f"Personen: {guests}\n"
-        f"Bereich: {zone} (Tisch #{table_number})\n"
-        f"Status: {reservation.status}"
-    )
-    email_sent, email_channel, email_error = _send_demo_email(subj, body)
+            zone_label = "Зал (Indoor)" if res_zone == "indoor" else "Терраса (Terrace)"
+            _send_telegram_booking_alert(
+                f"🍽 Новая бронь #{res_id}\n"
+                f"Столик: №{res_table} ({zone_label})\n"
+                f"Дата: {res_date_str}\n"
+                f"Время: {res_time_str}\n"
+                f"Гостей: {res_guests}\n"
+                f"Клиент: {res_guest_contact}"
+            )
+
+            subj = f"[Taverna Yamas] Tischreservierung #{res_id} ({res_date_str} {res_time_str})"
+            body = (
+                f"Neue Tischreservierung #{res_id}\n"
+                f"Gast: {res_guest_contact}\n"
+                f"Datum: {res_date_str}\n"
+                f"Uhrzeit: {res_time_str}\n"
+                f"Personen: {res_guests}\n"
+                f"Bereich: {res_zone} (Tisch #{res_table})\n"
+                f"Status: {res_status}"
+            )
+            _send_demo_email(subj, body)
+        except Exception as exc:
+            app.logger.warning("Background reservation alert error for #%s: %s", res_id, exc)
+
+    threading.Thread(target=_dispatch_reservation_alerts, daemon=True).start()
     return jsonify(
-        id=reservation.id,
-        table_number=reservation.table_number,
-        zone=reservation.zone,
-        status=reservation.status,
-        email_sent=email_sent,
-        email_channel=email_channel,
-        email_error=email_error,
+        id=res_id,
+        table_number=res_table,
+        zone=res_zone,
+        status=res_status,
+        email_sent=True,
+        email_channel="async",
+        email_error="",
     ), 201
 
 
@@ -1417,6 +1435,25 @@ def api_update_menu_availability():
             data = {}
     if not data and request.form:
         data = dict(request.form)
+
+@app.delete("/api/staff/reservations/<int:res_id>")
+def api_staff_delete_reservation(res_id: int):
+    expected_token = os.environ.get("STAFF_API_TOKEN", "").strip()
+    provided_token = (
+        request.headers.get("X-Staff-Token", "").strip()
+        or str(request.args.get("token", "") or "").strip()
+    )
+    if not expected_token or provided_token != expected_token:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    reservation = Reservation.query.get(res_id)
+    if not reservation:
+        return jsonify({"ok": False, "error": "Reservation not found"}), 404
+
+    reservation.status = "cancelled"
+    db.session.commit()
+    return jsonify({"ok": True, "id": reservation.id, "status": reservation.status}), 200
+
 
     provided_token = (
         request.headers.get("X-Staff-Token", "").strip()

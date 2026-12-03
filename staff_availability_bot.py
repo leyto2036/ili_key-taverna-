@@ -194,7 +194,7 @@ def build_main_menu_keyboard() -> tuple[str, dict]:
     return text_out, markup
 
 
-def fetch_reservations_summary() -> str:
+def fetch_reservations_view() -> tuple[str, dict | None]:
     url = f"{API_BASE_URL}/api/staff/reservations?limit=20"
     req = urllib.request.Request(
         url,
@@ -205,19 +205,43 @@ def fetch_reservations_summary() -> str:
         data = json.loads(resp.read().decode("utf-8"))
     items = data.get("reservations") if isinstance(data, dict) else []
     if not items:
-        return "Активных броней столов пока нет."
+        return "Активных броней столов пока нет.", {
+            "inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]
+        }
     blocks = ["🪑 Актуальная бронь столов:"]
+    rows_kb: list[list[dict]] = []
     for r in items:
+        res_id = r.get("id")
         zone_label = "Зал (Indoor)" if r.get("zone") == "indoor" else "Терраса (Terrace)"
         tbl = r.get("table_number") or "авто"
         contact = r.get("guest_contact") or "Гость (без аккаунта)"
         blocks.append(
-            f"• Бронь #{r.get('id')}\n"
+            f"• Бронь #{res_id}\n"
             f"  Когда: {r.get('date')} в {r.get('time')}\n"
             f"  Столик: №{tbl} ({zone_label}), гостей: {r.get('guests')}\n"
             f"  Кто / контакты: {contact}"
         )
-    return "\n\n".join(blocks)
+        if res_id is not None:
+            rows_kb.append([{"text": f"🗑 Удалить бронь #{res_id}", "callback_data": f"r:del:{res_id}"}])
+    rows_kb.append([{"text": "⬅️ В меню", "callback_data": "m:home"}])
+    return "\n\n".join(blocks), {"inline_keyboard": rows_kb}
+
+
+def delete_reservation_by_id(res_id: int) -> bool:
+    url = f"{API_BASE_URL}/api/staff/reservations/{res_id}"
+    req = urllib.request.Request(
+        url,
+        headers={"X-Staff-Token": STAFF_API_TOKEN},
+        method="DELETE",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return bool(isinstance(data, dict) and data.get("ok"))
+
+
+def fetch_reservations_summary() -> str:
+    txt, _ = fetch_reservations_view()
+    return txt
 
 
 def handle_message(msg: dict) -> None:
