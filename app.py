@@ -387,10 +387,14 @@ def _ensure_guest_nullable_user_id() -> None:
         from sqlalchemy import inspect, text
         if db.engine.dialect.name != "sqlite":
             return
+        with db.engine.connect() as raw_conn:
+            raw_conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            raw_conn.commit()
         insp = inspect(db.engine)
         tables = set(insp.get_table_names())
         with db.engine.begin() as conn:
-            conn.execute(text("PRAGMA foreign_keys=OFF"))
+            conn.execute(text("DROP TABLE IF EXISTS reservation__new"))
+            conn.execute(text("DROP TABLE IF EXISTS order__new"))
             if "reservation" in tables:
                 col_info = {c["name"]: c for c in insp.get_columns("reservation")}
                 if "user_id" in col_info and not col_info["user_id"].get("nullable", True):
@@ -455,9 +459,11 @@ def _ensure_guest_nullable_user_id() -> None:
                     )
                     conn.execute(text('DROP TABLE "order"'))
                     conn.execute(text('ALTER TABLE order__new RENAME TO "order"'))
-            conn.execute(text("PRAGMA foreign_keys=ON"))
+        with db.engine.connect() as raw_conn:
+            raw_conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+            raw_conn.commit()
     except Exception as exc:
-        app.logger.warning("Could not ensure nullable user_id: %s", exc)
+        app.logger.exception("Could not ensure nullable user_id: %s", exc)
 
 
 def _ensure_reservation_table_number_column() -> None:
