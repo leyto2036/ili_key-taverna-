@@ -8,6 +8,12 @@ if [ -f ".env" ]; then
   set +a
 fi
 
+if [ -f ".env.bot" ]; then
+  set -a
+  source ".env.bot"
+  set +a
+fi
+
 mkdir -p instance
 
 # Запускаем веб-приложение (если ещё не запущено)
