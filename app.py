@@ -383,27 +383,26 @@ def _send_telegram_booking_alert(text: str) -> None:
 
 
 def _ensure_guest_nullable_user_id() -> None:
+    if db.engine.dialect.name != "sqlite":
+        return
+
+    from sqlalchemy import inspect, text
+
     try:
-        from sqlalchemy import inspect, text
-        if db.engine.dialect.name != "sqlite":
-            return
         insp = inspect(db.engine)
         tables = set(insp.get_table_names())
-        with db.engine.begin() as conn:
-            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
-            conn.execute(text("DROP TABLE IF EXISTS reservation__new"))
-            conn.execute(text("DROP TABLE IF EXISTS order__new"))
-            if "reservation" in tables:
-                col_info = {c["name"]: c for c in insp.get_columns("reservation")}
-                if "table_number" not in col_info:
-                    conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
-                    col_info = {c["name"]: c for c in inspect(conn).get_columns("reservation")}
-                pragma_rows = conn.execute(text("PRAGMA table_info(reservation)")).fetchall()
-                user_id_is_not_null = any(
+        if "reservation" in tables:
+            with db.engine.begin() as conn:
+                conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                conn.execute(text("DROP TABLE IF EXISTS reservation__new"))
+                existing_cols = [
+                    str(row[1]) for row in conn.execute(text("PRAGMA table_info(reservation)")).fetchall()
+                ]
+                user_id_not_null = any(
                     str(row[1]) == "user_id" and int(row[3] or 0) == 1
-                    for row in pragma_rows
+                    for row in conn.execute(text("PRAGMA table_info(reservation)")).fetchall()
                 )
-                if user_id_is_not_null:
+                if user_id_not_null:
                     conn.execute(
                         text(
                             """CREATE TABLE reservation__new (
@@ -419,40 +418,100 @@ def _ensure_guest_nullable_user_id() -> None:
                             )"""
                         )
                     )
+                    target_cols = [
+                        "id",
+                        "user_id",
+                        "reservation_date",
+                        "reservation_time",
+                        "guests",
+                        "zone",
+                        "table_number",
+                        "status",
+                        "created_at",
+                    ]
+                    select_exprs = [
+                        col if col in existing_cols else "NULL"
+                        for col in target_cols
+                    ]
                     conn.execute(
                         text(
-                            """INSERT INTO reservation__new (id, user_id, reservation_date, reservation_time, guests, zone, table_number, status, created_at)
-                            SELECT id, user_id, reservation_date, reservation_time, guests, zone, table_number, status, created_at FROM reservation"""
+                            f"""INSERT INTO reservation__new ({", ".join(target_cols)})
+                            SELECT {", ".join(select_exprs)} FROM reservation"""
                         )
                     )
                     conn.execute(text("DROP TABLE reservation"))
                     conn.execute(text("ALTER TABLE reservation__new RENAME TO reservation"))
-            if "order" in tables:
-                ocol_info = {c["name"]: c for c in insp.get_columns("order")}
-                if "user_id" in ocol_info and not ocol_info["user_id"].get("nullable", True):
+                elif "table_number" not in existing_cols:
+                    conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
+                conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+    except Exception as exc:
+        app.logger.warning("Could not ensure nullable user_id on reservation: %s", exc)
+
+    try:
+        insp = inspect(db.engine)
+        tables = set(insp.get_table_names())
+        if "order" in tables:
+            with db.engine.begin() as conn:
+                conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                conn.execute(text("DROP TABLE IF EXISTS order__new"))
+                pragma_order = conn.execute(text('PRAGMA table_info("order")')).fetchall()
+                order_cols = {str(row[1]) for row in pragma_order}
+                order_user_not_null = any(
+                    str(row[1]) == "user_id" and int(row[3] or 0) == 1
+                    for row in pragma_order
+                )
+                if order_user_not_null:
                     conn.execute(
                         text(
                             """CREATE TABLE order__new (
                                 id INTEGER PRIMARY KEY,
                                 user_id INTEGER REFERENCES "user"(id) ON DELETE CASCADE,
-                                status VARCHAR(32) NOT NULL DEFAULT 'new',
-                                total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
-                                note VARCHAR(255),
-                                created_at DATETIME NOT NULL
+                                status VARCHAR(24) NOT NULL DEFAULT 'pending_payment',
+                                payment_status VARCHAR(24) NOT NULL DEFAULT 'unpaid',
+                                payment_provider VARCHAR(30) NOT NULL DEFAULT 'stripe',
+                                payment_session_id VARCHAR(255),
+                                subtotal NUMERIC(10, 2) NOT NULL DEFAULT 0,
+                                discount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+                                total NUMERIC(10, 2) NOT NULL DEFAULT 0,
+                                currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
+                                pickup BOOLEAN NOT NULL DEFAULT 1,
+                                telegram_status VARCHAR(24) NOT NULL DEFAULT 'not_sent',
+                                telegram_error VARCHAR(500),
+                                created_at DATETIME NOT NULL,
+                                paid_at DATETIME
                             )"""
                         )
                     )
+                    col_defaults = {
+                        "id": "id" if "id" in order_cols else "NULL",
+                        "user_id": "user_id" if "user_id" in order_cols else "NULL",
+                        "status": "status" if "status" in order_cols else "'pending_payment'",
+                        "payment_status": "payment_status" if "payment_status" in order_cols else "'unpaid'",
+                        "payment_provider": "payment_provider" if "payment_provider" in order_cols else "'stripe'",
+                        "payment_session_id": "payment_session_id" if "payment_session_id" in order_cols else "NULL",
+                        "subtotal": "subtotal" if "subtotal" in order_cols else "0",
+                        "discount": "discount" if "discount" in order_cols else "0",
+                        "total": "total" if "total" in order_cols else "0",
+                        "currency": "currency" if "currency" in order_cols else "'EUR'",
+                        "pickup": "pickup" if "pickup" in order_cols else "1",
+                        "telegram_status": "telegram_status" if "telegram_status" in order_cols else "'not_sent'",
+                        "telegram_error": "telegram_error" if "telegram_error" in order_cols else "NULL",
+                        "created_at": "created_at" if "created_at" in order_cols else "CURRENT_TIMESTAMP",
+                        "paid_at": "paid_at" if "paid_at" in order_cols else "NULL",
+                    }
+                    t_cols = list(col_defaults.keys())
+                    s_cols = [col_defaults[c] for c in t_cols]
                     conn.execute(
                         text(
-                            '''INSERT INTO order__new (id, user_id, status, total_amount, note, created_at)
-                            SELECT id, user_id, status, total_amount, note, created_at FROM "order"'''
+                            f"""INSERT INTO order__new ({", ".join(t_cols)})
+                            SELECT {", ".join(s_cols)} FROM "order""""
                         )
                     )
                     conn.execute(text('DROP TABLE "order"'))
                     conn.execute(text('ALTER TABLE order__new RENAME TO "order"'))
-            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+                conn.exec_driver_sql("PRAGMA foreign_keys=ON")
     except Exception as exc:
-        app.logger.warning("Could not ensure nullable user_id: %s", exc)
+        app.logger.warning("Could not ensure nullable user_id on order: %s", exc)
 
 
 def _ensure_reservation_table_number_column() -> None:
