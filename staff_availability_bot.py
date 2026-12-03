@@ -178,6 +178,44 @@ def build_menu_page_keyboard(page: int = 0, page_size: int = 8) -> tuple[str, di
     return "\n".join(lines), {"inline_keyboard": rows}
 
 
+
+
+def build_main_menu_keyboard() -> tuple[str, dict]:
+    text_out = (
+        "Taverna Yamas — Главное меню:\n"
+        "Выберите действие:"
+    )
+    markup = {
+        "inline_keyboard": [
+            [{"text": "🍽 Отменить блюда на сайте", "callback_data": "m:menu:0"}],
+            [{"text": "🪑 Показать бронь столов", "callback_data": "m:res"}],
+        ]
+    }
+    return text_out, markup
+
+
+def fetch_reservations_summary() -> str:
+    url = f"{API_BASE_URL}/api/staff/reservations?limit=20"
+    req = urllib.request.Request(
+        url,
+        headers={"X-Staff-Token": STAFF_API_TOKEN},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    items = data.get("reservations") if isinstance(data, dict) else []
+    if not items:
+        return "Активных броней столов пока нет."
+    lines = ["Актуальная бронь столов:"]
+    for r in items:
+        zone_ru = "Зал" if r.get("zone") == "indoor" else "Терраса"
+        tbl = r.get("table_number") or "авто"
+        lines.append(
+            f"• #{r.get('id')} | {r.get('date')} {r.get('time')} | {zone_ru}, стол №{tbl} | гостей: {r.get('guests')}"
+        )
+    return "\n".join(lines)
+
+
 def handle_message(msg: dict) -> None:
     chat = msg.get("chat") or {}
     chat_id = chat.get("id")
@@ -197,15 +235,8 @@ def handle_message(msg: dict) -> None:
     arg = parts[1].strip() if len(parts) > 1 else ""
 
     if cmd in ("/start", "/help"):
-        send_message(
-            chat_id,
-            "24/7 Управление наличием (кухня и бар):\n"
-            "/menu - список всех позиций с кнопками отмены и снятия отмены\n"
-            "/out <Название или №> - отменить позицию (нет в наличии)\n"
-            "/in <Название или №> - снять отмену (вернуть в наличие)\n"
-            "/list - показать отмеченные позиции\n"
-            "/clear - снять все отмены",
-        )
+        txt, kb = build_main_menu_keyboard()
+        send_message(chat_id, txt, reply_markup=kb)
         return
 
     if cmd == "/menu":
@@ -269,6 +300,30 @@ def handle_callback(cq: dict) -> None:
     page = int(parts[-1]) if len(parts) >= 2 and parts[-1].lstrip("-").isdigit() else 0
 
     try:
+          if kind == "m" and len(parts) >= 2:
+              sub = parts[1]
+              if sub == "menu":
+                  txt, kb = build_menu_page_keyboard(page)
+                  if chat_id and message_id:
+                      edit_message(chat_id, message_id, txt, reply_markup=kb)
+                  if cq_id:
+                      answer_callback(cq_id)
+                  return
+              if sub == "res":
+                  res_txt = fetch_reservations_summary()
+                  back_kb = {"inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]}
+                  if chat_id and message_id:
+                      edit_message(chat_id, message_id, res_txt, reply_markup=back_kb)
+                  if cq_id:
+                      answer_callback(cq_id)
+                  return
+              if sub == "home":
+                  txt, kb = build_main_menu_keyboard()
+                  if chat_id and message_id:
+                      edit_message(chat_id, message_id, txt, reply_markup=kb)
+                  if cq_id:
+                      answer_callback(cq_id)
+                  return
         if kind in ("pg", "p"):
             txt, kb = build_menu_page_keyboard(page)
             if chat_id and message_id:

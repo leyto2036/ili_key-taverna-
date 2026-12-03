@@ -1,4 +1,25 @@
 
+let _orderSubmissionInFlight = false;
+let _completedOrderSignature = '';
+
+function openPartnerWithCart(event, baseUrl) {
+    try {
+        if (typeof copyCartToClipboard === 'function') {
+            copyCartToClipboard();
+        }
+        if (Array.isArray(typeof cart !== 'undefined' ? cart : null) && cart.length > 0 && baseUrl) {
+            const summary = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            const targetUrl = `${baseUrl}${sep}taverna_cart=${encodeURIComponent(summary)}`;
+            if (event) event.preventDefault();
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            return false;
+        }
+    } catch (_) {}
+    return true;
+}
+
+
 function yamasGetLang() {
     const htmlLang = (document.documentElement && document.documentElement.lang || '').toLowerCase();
     if (['de', 'en', 'ru'].includes(htmlLang)) return htmlLang;
@@ -428,13 +449,24 @@ updateCartUI = function () {
 let _lastReceiptPlainText = '';
 
 function completeOrderAndGenerateReceipt() {
+    if (_orderSubmissionInFlight) {
+        return;
+    }
     if (!cart || cart.length === 0) {
         alert(yamasT('Warenkorb ist leer', 'Cart is empty', 'Корзина пуста'));
         return;
     }
+    const signature = cart.map(i => `${i.id || i.name}:${i.qty}`).join('|');
+    if (_completedOrderSignature && _completedOrderSignature === signature) {
+        alert(yamasT('Diese Bestellung wurde bereits aufgegeben.', 'This order has already been submitted.', 'Этот заказ уже оформлен.'));
+        return;
+    }
+    _orderSubmissionInFlight = true;
+    const checkoutBtns = document.querySelectorAll('[onclick*="openMockPaymentModal"], [onclick*="completeOrderAndGenerateReceipt"]');
+    checkoutBtns.forEach(b => { b.disabled = true; });
     const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
-    const isPickup = getFulfillmentMode() === 'pickup';
-    const discount = isPickup ? subtotal * 0.10 : 0;
+    const isPickup = true;
+    const discount = subtotal * 0.10;
     const total = Math.max(0, subtotal - discount);
     const paySel = document.getElementById('paymentMethodSelect');
     const payMethod = paySel ? paySel.value : 'Online';
@@ -546,6 +578,9 @@ function completeOrderAndGenerateReceipt() {
     if (receiptModalEl && window.bootstrap) {
         bootstrap.Modal.getOrCreateInstance(receiptModalEl).show();
     }
+    _completedOrderSignature = signature;
+    _orderSubmissionInFlight = false;
+    checkoutBtns.forEach(b => { b.disabled = false; });
 }
 
 function copyReceiptText() {

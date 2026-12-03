@@ -486,7 +486,10 @@ def _is_table_busy(
     table_number: int,
     window_minutes: int = 120,
 ) -> bool:
+    from datetime import timedelta
     target_dt = _dt.combine(reservation_date, reservation_time)
+    span = timedelta(minutes=window_minutes)
+    target_end = target_dt + span
     existing = Reservation.query.filter_by(
         reservation_date=reservation_date,
         zone=zone,
@@ -495,7 +498,8 @@ def _is_table_busy(
     ).all()
     for r in existing:
         existing_dt = _dt.combine(r.reservation_date, r.reservation_time)
-        if abs((target_dt - existing_dt).total_seconds()) < window_minutes * 60:
+        existing_end = existing_dt + span
+        if target_dt < existing_end and target_end > existing_dt:
             return True
     return False
 
@@ -504,6 +508,13 @@ def _is_table_busy(
 def create_reservation():
     _ensure_reservation_table_number_column()
     data = request.get_json(silent=True) or request.form
+    existing_order_id = data.get("order_id")
+    if existing_order_id is not None and str(existing_order_id).strip().isdigit():
+        existing_order = Order.query.get(int(str(existing_order_id).strip()))
+        if existing_order and (existing_order.payment_status == "paid" or existing_order.status in {"paid", "completed", "confirmed"}):
+            return jsonify(error="Этот заказ уже оформлен и не может быть оформлен повторно.", code="ALREADY_COMPLETED"), 409
+        if existing_order and existing_order.payment_session_id:
+            return jsonify(error="Оплата по этому заказу уже инициирована.", code="ORDER_IN_PROGRESS"), 409
     try:
         reservation_date = date.fromisoformat(data.get("date", ""))
         reservation_time = datetime_time.fromisoformat(data.get("time", ""))
@@ -771,7 +782,7 @@ def create_checkout():
             m_name = (m_item.name or "").strip().lower()
             if m_name in out_of_stock_set or str(m_item.id) in out_of_stock_set:
                 return jsonify(error="One or more menu items are currently out of stock."), 400
-    pickup = str(data.get("pickup", "true")).lower() not in {"false", "0", "no"}
+    pickup = True
     subtotal = sum((Decimal(menu_items[i].price) * qty for i, qty in quantity_by_id.items()), Decimal("0")).quantize(CENT)
     discount = (subtotal * PICKUP_DISCOUNT).quantize(CENT, rounding=ROUND_HALF_UP) if pickup else Decimal("0.00")
     total = subtotal - discount
@@ -1275,6 +1286,39 @@ def api_get_full_menu():
 def api_get_menu_availability():
     items = _load_out_of_stock()
     return _jsonify({"ok": True, "out_of_stock": items})
+
+
+
+@app.get("/api/staff/reservations")
+def api_staff_reservations():
+    expected_token = os.environ.get("STAFF_API_TOKEN", "").strip()
+    provided_token = (
+        request.headers.get("X-Staff-Token", "").strip()
+        or str(request.args.get("token", "") or "").strip()
+    )
+    if not expected_token or provided_token != expected_token:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    limit = min(max(int(request.args.get("limit", 25) or 25), 1), 100)
+    rows = (
+        Reservation.query.filter(Reservation.status != "cancelled")
+        .order_by(Reservation.reservation_date.asc(), Reservation.reservation_time.asc(), Reservation.id.desc())
+        .limit(limit)
+        .all()
+    )
+    items = [
+        {
+            "id": r.id,
+            "date": r.reservation_date.isoformat() if r.reservation_date else "",
+            "time": r.reservation_time.strftime("%H:%M") if r.reservation_time else "",
+            "guests": r.guests,
+            "zone": r.zone,
+            "table_number": r.table_number,
+            "status": r.status,
+        }
+        for r in rows
+    ]
+    return jsonify({"ok": True, "reservations": items})
 
 @app.route("/api/staff/availability", methods=["POST"])
 def api_update_menu_availability():
