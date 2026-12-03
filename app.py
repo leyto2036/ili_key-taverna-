@@ -398,7 +398,12 @@ def _ensure_guest_nullable_user_id() -> None:
                 if "table_number" not in col_info:
                     conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
                     col_info = {c["name"]: c for c in inspect(conn).get_columns("reservation")}
-                if "user_id" in col_info and not col_info["user_id"].get("nullable", True):
+                pragma_rows = conn.execute(text("PRAGMA table_info(reservation)")).fetchall()
+                user_id_is_not_null = any(
+                    str(row[1]) == "user_id" and int(row[3] or 0) == 1
+                    for row in pragma_rows
+                )
+                if user_id_is_not_null:
                     conn.execute(
                         text(
                             """CREATE TABLE reservation__new (
