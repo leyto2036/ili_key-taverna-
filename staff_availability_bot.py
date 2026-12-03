@@ -206,14 +206,18 @@ def fetch_reservations_summary() -> str:
     items = data.get("reservations") if isinstance(data, dict) else []
     if not items:
         return "Активных броней столов пока нет."
-    lines = ["Актуальная бронь столов:"]
+    blocks = ["🪑 Актуальная бронь столов:"]
     for r in items:
-        zone_ru = "Зал" if r.get("zone") == "indoor" else "Терраса"
+        zone_label = "Зал (Indoor)" if r.get("zone") == "indoor" else "Терраса (Terrace)"
         tbl = r.get("table_number") or "авто"
-        lines.append(
-            f"• #{r.get('id')} | {r.get('date')} {r.get('time')} | {zone_ru}, стол №{tbl} | гостей: {r.get('guests')}"
+        contact = r.get("guest_contact") or "Гость (без аккаунта)"
+        blocks.append(
+            f"• Бронь #{r.get('id')}\n"
+            f"  Когда: {r.get('date')} в {r.get('time')}\n"
+            f"  Столик: №{tbl} ({zone_label}), гостей: {r.get('guests')}\n"
+            f"  Кто / контакты: {contact}"
         )
-    return "\n".join(lines)
+    return "\n\n".join(blocks)
 
 
 def handle_message(msg: dict) -> None:
@@ -240,7 +244,7 @@ def handle_message(msg: dict) -> None:
         return
 
     if cmd == "/menu":
-        txt, kb = build_menu_page_keyboard(0)
+        txt, kb = build_main_menu_keyboard()
         send_message(chat_id, txt, reply_markup=kb)
         return
 

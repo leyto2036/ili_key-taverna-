@@ -1312,18 +1312,25 @@ def api_staff_reservations():
             .limit(limit)
             .all()
         )
-        items = [
-            {
-                "id": r.id,
-                "date": r.reservation_date.isoformat() if getattr(r, "reservation_date", None) else "",
-                "time": r.reservation_time.strftime("%H:%M") if getattr(r, "reservation_time", None) else "",
-                "guests": getattr(r, "guests", 0),
-                "zone": getattr(r, "zone", "indoor"),
-                "table_number": getattr(r, "table_number", None),
-                "status": getattr(r, "status", "confirmed"),
-            }
-            for r in rows
-        ]
+        items = []
+        for r in rows:
+            u = getattr(r, "user", None)
+            u_email = getattr(u, "email", None) if u else None
+            u_name = getattr(u, "username", None) or getattr(u, "name", None) if u else None
+            contact_parts = [p for p in [u_name, u_email] if p]
+            guest_contact = " · ".join(contact_parts) if contact_parts else "Гость (без аккаунта)"
+            items.append(
+                {
+                    "id": r.id,
+                    "date": r.reservation_date.isoformat() if getattr(r, "reservation_date", None) else "",
+                    "time": r.reservation_time.strftime("%H:%M") if getattr(r, "reservation_time", None) else "",
+                    "guests": getattr(r, "guests", 0),
+                    "zone": getattr(r, "zone", "indoor"),
+                    "table_number": getattr(r, "table_number", None),
+                    "status": getattr(r, "status", "confirmed"),
+                    "guest_contact": guest_contact,
+                }
+            )
         return jsonify({"ok": True, "reservations": items}), 200
     except Exception as exc:
         app.logger.exception("Failed to load staff reservations: %s", exc)
