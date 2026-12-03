@@ -503,8 +503,8 @@ def _ensure_guest_nullable_user_id() -> None:
                     s_cols = [col_defaults[c] for c in t_cols]
                     conn.execute(
                         text(
-                            f"""INSERT INTO order__new ({", ".join(t_cols)})
-                            SELECT {", ".join(s_cols)} FROM "order""""
+                            f'''INSERT INTO order__new ({", ".join(t_cols)})
+                            SELECT {", ".join(s_cols)} FROM "order"'''
                         )
                     )
                     conn.execute(text('DROP TABLE "order"'))
