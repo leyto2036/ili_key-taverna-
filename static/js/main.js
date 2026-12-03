@@ -462,21 +462,37 @@ function completeOrderAndGenerateReceipt() {
     const headers = { 'Content-Type': 'application/json' };
     if (csrfMeta && csrfMeta.content) headers['X-CSRFToken'] = csrfMeta.content;
 
-    if (isPickup) {
-        fetch('/api/demo/notify', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-                kind: 'pickup_order',
-                recipient: demoEmail,
-                order_id: orderId,
-                subtotal: subtotal.toFixed(2),
-                discount: discount.toFixed(2),
-                total: total.toFixed(2),
-                summary: orderSummaryText
-            })
-        }).catch(() => {});
-    }
+    fetch('/api/demo/notify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+            kind: isPickup ? 'pickup_order' : 'order',
+            recipient: demoEmail,
+            order_id: orderId,
+            subtotal: subtotal.toFixed(2),
+            discount: discount.toFixed(2),
+            total: total.toFixed(2),
+            summary: orderSummaryText
+        })
+    })
+    .then(async res => {
+        const info = await res.json().catch(() => ({}));
+        const statusEl = document.getElementById('emailNotifyStatus');
+        if (!res.ok || !info.email_sent) {
+            const errMsg = info.error || ('HTTP ' + res.status);
+            console.warn('Order email not sent:', info.channel || '', errMsg);
+            if (statusEl) {
+                statusEl.className = 'alert alert-warning py-1 px-2 small mb-2';
+                statusEl.textContent = 'E-Mail nicht gesendet (' + (info.channel || 'fehler') + '): ' + errMsg;
+            }
+        } else if (statusEl) {
+            statusEl.className = 'alert alert-success py-1 px-2 small mb-2';
+            statusEl.textContent = 'E-Mail gesendet an: ' + (info.recipient || demoEmail);
+        }
+    })
+    .catch(err => {
+        console.warn('Order notify request failed:', err);
+    });
 
     if (wantsOnlineStripe && isPickup && itemsWithDbId.length === cart.length && cart.length > 0) {
         fetch('/api/checkout', {
@@ -498,7 +514,7 @@ function completeOrderAndGenerateReceipt() {
 
     const htmlBody = `
         <div class="mb-2"><strong>Beleg-Nr.:</strong> ${orderId}<br><strong>Datum:</strong> ${nowStr}<br><strong>Taverna Yamas</strong> • Dollmannstr. 27, 81541 München<br><strong>Steuernummer:</strong> 145/205/01127</div>
-        <div class="alert alert-success py-1 px-2 small mb-2">Demo-Benachrichtigung an: <strong>${demoEmail}</strong></div>
+        <div id="emailNotifyStatus" class="alert alert-secondary py-1 px-2 small mb-2">E-Mail-Versand wird geprüft (${demoEmail})...</div>
         <hr class="my-2">
         <div class="mb-2"><strong>Art:</strong> ${isPickup ? 'Selbstabholung (-10%)' : 'Lieferung'}<br><strong>Zahlung:</strong> ${payMethod}</div>
         <hr class="my-2">
