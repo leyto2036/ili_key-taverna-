@@ -387,16 +387,17 @@ def _ensure_guest_nullable_user_id() -> None:
         from sqlalchemy import inspect, text
         if db.engine.dialect.name != "sqlite":
             return
-        with db.engine.connect() as raw_conn:
-            raw_conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
-            raw_conn.commit()
         insp = inspect(db.engine)
         tables = set(insp.get_table_names())
         with db.engine.begin() as conn:
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
             conn.execute(text("DROP TABLE IF EXISTS reservation__new"))
             conn.execute(text("DROP TABLE IF EXISTS order__new"))
             if "reservation" in tables:
                 col_info = {c["name"]: c for c in insp.get_columns("reservation")}
+                if "table_number" not in col_info:
+                    conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
+                    col_info = {c["name"]: c for c in inspect(conn).get_columns("reservation")}
                 if "user_id" in col_info and not col_info["user_id"].get("nullable", True):
                     conn.execute(
                         text(
@@ -429,41 +430,24 @@ def _ensure_guest_nullable_user_id() -> None:
                             """CREATE TABLE order__new (
                                 id INTEGER PRIMARY KEY,
                                 user_id INTEGER REFERENCES "user"(id) ON DELETE CASCADE,
-                                status VARCHAR(24) NOT NULL DEFAULT 'pending_payment',
-                                payment_status VARCHAR(24) NOT NULL DEFAULT 'unpaid',
-                                payment_provider VARCHAR(30) NOT NULL DEFAULT 'stripe',
-                                payment_session_id VARCHAR(255) UNIQUE,
-                                subtotal NUMERIC(10, 2) NOT NULL,
-                                discount NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-                                total NUMERIC(10, 2) NOT NULL,
-                                currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
-                                pickup BOOLEAN NOT NULL DEFAULT 1,
-                                telegram_status VARCHAR(24) NOT NULL DEFAULT 'not_sent',
-                                telegram_error VARCHAR(500),
-                                created_at DATETIME NOT NULL,
-                                paid_at DATETIME
+                                status VARCHAR(32) NOT NULL DEFAULT 'new',
+                                total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+                                note VARCHAR(255),
+                                created_at DATETIME NOT NULL
                             )"""
                         )
                     )
                     conn.execute(
                         text(
-                            """INSERT INTO order__new (
-                                id, user_id, status, payment_status, payment_provider, payment_session_id,
-                                subtotal, discount, total, currency, pickup, telegram_status, telegram_error, created_at, paid_at
-                            )
-                            SELECT
-                                id, user_id, status, payment_status, payment_provider, payment_session_id,
-                                subtotal, discount, total, currency, pickup, telegram_status, telegram_error, created_at, paid_at
-                            FROM "order" """
+                            """INSERT INTO order__new (id, user_id, status, total_amount, note, created_at)
+                            SELECT id, user_id, status, total_amount, note, created_at FROM "order""""
                         )
                     )
                     conn.execute(text('DROP TABLE "order"'))
                     conn.execute(text('ALTER TABLE order__new RENAME TO "order"'))
-        with db.engine.connect() as raw_conn:
-            raw_conn.exec_driver_sql("PRAGMA foreign_keys=ON")
-            raw_conn.commit()
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
     except Exception as exc:
-        app.logger.exception("Could not ensure nullable user_id: %s", exc)
+        app.logger.warning("Could not ensure nullable user_id: %s", exc)
 
 
 def _ensure_reservation_table_number_column() -> None:
@@ -478,6 +462,7 @@ def _ensure_reservation_table_number_column() -> None:
                     conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
     except Exception as exc:
         app.logger.warning("Could not ensure table_number column: %s", exc)
+
 
 def _is_table_busy(
     reservation_date: date,
