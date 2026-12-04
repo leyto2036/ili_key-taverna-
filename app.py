@@ -812,7 +812,7 @@ def api_staff_release_reservation(res_id: int):
         status=reservation.status,
     )
 
-DEMO_NOTIFY_EMAIL = os.environ.get("DEMO_NOTIFY_EMAIL", "lehanefodov@gmail.com")
+DEMO_NOTIFY_EMAIL = os.environ.get("DEMO_NOTIFY_EMAIL", "demo-notify@taverna-yamas.local")
 
 def _send_demo_email(subject: str, body: str, recipient: str = DEMO_NOTIFY_EMAIL) -> tuple[bool, str, str]:
     resend_key = os.environ.get("RESEND_API_KEY", "").strip()

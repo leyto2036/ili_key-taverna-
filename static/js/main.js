@@ -477,7 +477,7 @@ function completeOrderAndGenerateReceipt() {
         `<div class="d-flex justify-content-between mb-1"><span>${i.name} × ${i.qty}</span><strong>${(i.price * i.qty).toFixed(2)} €</strong></div>`
     ).join('');
 
-    const demoEmail = 'lehanefodov@gmail.com';
+    const demoEmail = window.TAVERNA_DEMO_EMAIL || '';
     const wantsOnlineStripe = /online|karte|stripe/i.test(payMethod);
     const itemsWithDbId = cart.filter(i => i.id !== null && i.id !== undefined && !Number.isNaN(Number(i.id)));
 
@@ -996,7 +996,7 @@ function confirmMockPayment() {
     }
     const { subtotal, isPickup, discount, total, payMethod, waitText, orderId, nowStr } = _pendingMockOrder;
     const customerName = (document.getElementById('mockCustomerName')?.value || '').trim() || 'Demo-Gast';
-    const demoEmail = 'lehanefodov@gmail.com';
+    const demoEmail = window.TAVERNA_DEMO_EMAIL || '';
     const paymentTag = `${payMethod} [FAKE/DEMO PAID]`;
 
     const payModalEl = document.getElementById('mockPaymentModal');
