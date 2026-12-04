@@ -1710,49 +1710,91 @@ def _get_client_ip() -> str:
 _WAITER_CALL_COOLDOWNS: dict[str, float] = {}
 
 
+
+def _notify_staff_waiter_call(msg: str) -> tuple[bool, str]:
+    """Send waiter call alert via existing Telegram helper or Bot API env vars."""
+    for fn_name in ("_send_telegram_booking_alert", "_send_telegram_alert", "_send_tg_message", "send_telegram_message"):
+        fn = globals().get(fn_name)
+        if callable(fn):
+            try:
+                fn(msg)
+                return True, f"sent via {fn_name}"
+            except Exception as exc:
+                app.logger.warning("Helper %s failed: %s", fn_name, exc)
+
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or "").strip()
+    raw_chats = (
+        os.environ.get("TELEGRAM_STAFF_CHAT_IDS")
+        or os.environ.get("TELEGRAM_CHAT_ID")
+        or os.environ.get("TELEGRAM_ALLOWED_USER_IDS")
+        or ""
+    )
+    chat_ids = [c.strip() for c in raw_chats.replace(";", ",").split(",") if c.strip()]
+    if token and chat_ids:
+        import urllib.request
+        import urllib.parse
+        sent_any = False
+        for cid in chat_ids:
+            try:
+                url = f"https://api.telegram.org/bot{token}/sendMessage"
+                payload = urllib.parse.urlencode({"chat_id": cid, "text": msg}).encode("utf-8")
+                req = urllib.request.Request(url, data=payload, method="POST")
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    if 200 <= resp.status < 300:
+                        sent_any = True
+            except Exception as exc:
+                app.logger.warning("Direct TG send to %s failed: %s", cid, exc)
+        if sent_any:
+            return True, "sent via Telegram Bot API"
+
+    return False, "Telegram уведомление не настроено на сервере"
+
 @app.post("/api/waiter-call")
 def api_waiter_call():
-    """Notify staff in Telegram when a guest calls a waiter from a required table number."""
+    """Notify staff when a guest calls a waiter from a required table number."""
     import time as _time
-    data = request.get_json(silent=True) or request.form or {}
-    raw_table = str(data.get("table_number") or "").strip()
-    if not raw_table:
-        return jsonify(error="Укажите номер столика — это обязательное поле."), 400
     try:
-        table_num = int(raw_table)
-    except ValueError:
-        return jsonify(error="Номер столика должен быть числом."), 400
-    if not 1 <= table_num <= 20:
-        return jsonify(error="Укажите корректный номер столика (от 1 до 20)."), 400
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = request.form.to_dict() if request.form else {}
+        raw_table = str(data.get("table_number") or "").strip()
+        if not raw_table:
+            return jsonify(error="Укажите номер столика — это обязательное поле."), 400
+        try:
+            table_num = int(raw_table)
+        except (ValueError, TypeError):
+            return jsonify(error="Номер столика должен быть числом."), 400
+        if not 1 <= table_num <= 20:
+            return jsonify(error="Укажите номер столика от 1 до 20."), 400
 
-    zone = (data.get("zone") or "indoor").strip().lower()
-    if zone not in {"indoor", "terrace"}:
-        zone = "indoor"
-    note = str(data.get("note") or "").strip()[:120]
-    client_ip = _get_client_ip()
-    key = f"{zone}:{table_num}"
-    now_ts = _time.monotonic()
-    last_ts = _WAITER_CALL_COOLDOWNS.get(key, 0.0)
-    if now_ts - last_ts < 30.0:
-        remain = int(30.0 - (now_ts - last_ts)) + 1
-        return jsonify(error=f"Вызов для столика №{table_num} уже отправлен. Повторите через {remain} сек."), 429
-    _WAITER_CALL_COOLDOWNS[key] = now_ts
+        zone = str(data.get("zone") or "indoor").strip().lower()
+        if zone not in {"indoor", "terrace"}:
+            zone = "indoor"
+        note = str(data.get("note") or "").strip()[:120]
+        client_ip = _get_client_ip() if "_get_client_ip" in globals() else (request.remote_addr or "unknown")
 
-    zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
-    nl = chr(10)
-    msg = f"🔔 Вызов официанта!{nl}Столик: №{table_num} ({zone_label}){nl}IP: {client_ip}"
-    if note:
-        msg += f"{nl}Комментарий: {note}"
-    
+        key = f"{zone}:{table_num}"
+        now_ts = _time.monotonic()
+        last_ts = _WAITER_CALL_COOLDOWNS.get(key, 0.0)
+        if now_ts - last_ts < 20.0:
+            remain = int(20.0 - (now_ts - last_ts)) + 1
+            return jsonify(error=f"Вызов для столика №{table_num} уже отправлен. Повторите через {remain} сек."), 429
+        _WAITER_CALL_COOLDOWNS[key] = now_ts
 
-    try:
-        if "_send_telegram_booking_alert" in globals():
-            _send_telegram_booking_alert(msg)
+        zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
+        nl = chr(10)
+        msg = f"🔔 Вызов официанта!{nl}Столик: №{table_num} ({zone_label}){nl}IP: {client_ip}"
+        if note:
+            msg += f"{nl}Комментарий: {note}"
+
+        sent_ok, detail = _notify_staff_waiter_call(msg)
+        app.logger.info("Waiter call table=%s zone=%s ip=%s ok=%s (%s)", table_num, zone, client_ip, sent_ok, detail)
+        if sent_ok:
+            return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
+        return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Вызов столика №{table_num} принят ({detail})."), 200
     except Exception as exc:
-        app.logger.warning("Waiter alert send warning: %s", exc)
-
-    app.logger.info("Waiter call from table=%s zone=%s ip=%s", table_num, zone, client_ip)
-    return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
+        app.logger.exception("Waiter call error: %s", exc)
+        return jsonify(error=f"Ошибка вызова: {exc}"), 500
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),

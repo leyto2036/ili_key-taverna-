@@ -399,9 +399,6 @@
             <i class="fas fa-shopping-cart fs-5"></i>
             <span id="floatingCartCount">0</span> <span id="pcsLabel">{{ t.pcs_unit }}</span> | <span id="floatingCartSum">0.00 €</span>
         </a>
-        <button type="button" id="floatingWaiterBellBtn" class="btn btn-warning rounded-circle shadow d-inline-flex align-items-center justify-content-center" style="width:46px;height:46px;" title="Вызвать официанта" aria-label="Вызвать официанта" onclick="openWaiterCallModal()">
-            <i class="fas fa-bell text-dark"></i>
-        </button>
         <a href="{{ links.phone }}" class="floating-phone-btn" title="{{ 'Связаться' if current_lang == 'ru' else ('Contact' if current_lang == 'en' else 'Kontakt') }}">
             <i class="fas fa-phone-alt"></i>
         </a>
@@ -1368,6 +1365,43 @@ async function submitWaiterCall(ev) {
   }
 }
 </script>
+
+
+<!-- Кнопка вызова официанта слева внизу -->
+<style>
+  .taverna-left-bell-btn {
+    position: fixed;
+    left: 16px;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    z-index: 1040;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: none;
+    background: #ffc107;
+    color: #212529;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    cursor: pointer;
+  }
+  .floating-container {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  @media (max-width: 576px) {
+    .taverna-left-bell-btn {
+      left: 14px;
+      bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    }
+    .floating-container {
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+</style>
+<button type="button" id="floatingWaiterBellBtn" class="taverna-left-bell-btn" title="Вызвать официанта" aria-label="Вызвать официанта" onclick="openWaiterCallModal()">
+  <i class="fas fa-bell fs-5"></i>
+</button>
 
 </body>
 </html>
