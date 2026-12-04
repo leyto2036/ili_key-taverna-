@@ -437,8 +437,7 @@
 <div class="mb-3">
     <label for="modeDelivery" class="form-label small fw-bold text-dark d-block">{{ 'Способ получения / Bestellart' if current_lang == 'ru' else ('Order type / Bestellart' if current_lang == 'en' else 'Bestellart') }}</label>
     <div class="btn-group w-100" role="group">
-        <input type="radio" class="btn-check" name="fulfillmentMode" id="modeDelivery" value="delivery" checked onchange="updateCartUI()">
-        <label class="btn btn-outline-primary btn-sm fw-bold" for="modeDelivery">🚚 {{ t.delivery_info }}</label>
+        <input type="radio" class="btn-check d-none" name="fulfillmentMode" id="modeDelivery" value="pickup" checked onchange="updateCartUI()">
 
         <input type="radio" class="btn-check" name="fulfillmentMode" id="modePickup" value="pickup" onchange="updateCartUI()">
         <label class="btn btn-outline-success btn-sm fw-bold" for="modePickup">🏃 {{ t.pickup_title }}</label>
