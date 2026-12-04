@@ -1765,9 +1765,9 @@ def api_waiter_call():
 
         zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
         nl = chr(10)
-        msg = f"🔔 Вызов официанта!{nl}Столик: №{table_num} ({zone_label}){nl}IP: {client_ip}"
+        msg = f"🔔 Вызов официанта!{nl}Столик: №{table_num} ({zone_label})"
         if note:
-            msg += f"{nl}Комментарий: {note}"
+            msg += f"{nl}Пожелание: {note}"
 
         sent = _send_waiter_telegram_alert(msg)
         app.logger.info("Waiter call table=%s zone=%s ip=%s sent=%s", table_num, zone, client_ip, sent)
