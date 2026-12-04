@@ -52,7 +52,10 @@ app.config.update(
     WTF_CSRF_TIME_LIMIT=3600,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
+        or (not os.environ.get("COOKIE_SECURE") and bool(os.environ.get("RENDER") or os.environ.get("WEBSITE_HOSTNAME")))
+    ),
 )
 db.init_app(app)
 csrf = CSRFProtect(app)
@@ -1770,7 +1773,8 @@ def api_waiter_call():
             msg += f"{nl}Пожелание: {note}"
 
         sent = _send_waiter_telegram_alert(msg)
-        app.logger.info("Waiter call table=%s zone=%s ip=%s sent=%s", table_num, zone, client_ip, sent)
+        masked_ip = ".".join(client_ip.split(".")[:2] + ["x", "x"]) if "." in client_ip else ("ip_masked" if client_ip and client_ip != "unknown" else "unknown")
+        app.logger.info("Waiter call table=%s zone=%s ip=%s sent=%s", table_num, zone, masked_ip, sent)
         return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
     except Exception as exc:
         app.logger.exception("Waiter call error: %s", exc)
