@@ -1595,7 +1595,11 @@ def _start_embedded_staff_bot() -> None:
         except Exception as _exc:
             print("Embedded staff bot stopped with error:", _exc)
 
-    t = _threading.Thread(target=_run_bot_loop, name="taverna-staff-bot", daemon=True)
+    def _delayed_start() -> None:
+        time.sleep(2.5)
+        _run_bot_loop()
+
+    t = _threading.Thread(target=_delayed_start, name="taverna-staff-bot", daemon=True)
     t.start()
 
 _start_embedded_staff_bot()

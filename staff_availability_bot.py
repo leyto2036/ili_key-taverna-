@@ -396,6 +396,10 @@ def main() -> None:
         return
 
     print("Taverna 24/7 availability bot started...")
+    try:
+        tg_request("deleteWebhook", {"drop_pending_updates": "false"})
+    except Exception as _wh_err:
+        print("Webhook clear notice:", _wh_err)
     offset = 0
     while True:
         try:
