@@ -46,8 +46,8 @@
                     <i class="fas fa-walking me-2"></i>{{ 'Самовынос' if current_lang == 'ru' else ('Pickup' if current_lang == 'en' else 'Abholung') }} • {{ t.to_order }} (-10%)
                 </button>
                 <div class="d-flex align-items-center justify-content-center gap-2" id="deliveryPartnersRow">
-                    <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 delivery-partner-tag" style="background:#ff8000;">Lieferando</a>
-                    <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 delivery-partner-tag" style="background:#00c2e8;">Wolt</a>
+                    <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 bg-secondary delivery-partner-tag">Lieferando</a>
+                    <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 bg-secondary delivery-partner-tag">Wolt</a>
                     <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 border border-light bg-secondary delivery-partner-tag">Uber Eats</a>
                 </div>
                 <button type="button" id="themeBulbToggle" class="theme-bulb-btn flex-shrink-0" title="День / Ночь" aria-label="День / Ночь" onclick="toggleTavernaTheme()">💡</button>
@@ -419,9 +419,9 @@
         <button type="button" class="btn btn-success btn-sm fw-bold" onclick="chooseCartPickup()">
             <i class="fas fa-walking me-1"></i>{{ t.pickup_title }}
         </button>
-        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white" style="background:#ff8000;" onclick="return openPartnerWithCart(event, this.href)">Lieferando</a>
-        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white" style="background:#00c2e8;" onclick="return openPartnerWithCart(event, this.href)">Wolt</a>
-        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-dark" onclick="return openPartnerWithCart(event, this.href)">Uber Eats</a>
+        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Lieferando')">Lieferando</a>
+        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
+        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats</a>
     </div>
 </div>
 
@@ -549,9 +549,9 @@
                     </a>
                     <div class="text-muted small mb-3">{{ t.partners_title }}</div>
                     <div class="d-flex flex-column gap-2 mb-4">
-                        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn-lieferando" onclick="return openPartnerWithCart(event, this.href)">Lieferando</a>
-                        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn-wolt" onclick="return openPartnerWithCart(event, this.href)">Wolt</a>
-                        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn-uber" onclick="return openPartnerWithCart(event, this.href)">Uber Eats <div class="text-warning small">Код: {{ links.uber_code }}</div></a>
+                        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Lieferando')">Lieferando</a>
+                        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
+                        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats <div class="text-warning small">Код: {{ links.uber_code }}</div></a>
                     </div>
                 </div>
             </div>
@@ -1120,6 +1120,48 @@
     setInterval(refreshAvailability, 30000);
   });
 })();
+</script>
+
+
+<!-- Модальное окно перехода на платформу партнёра -->
+<div class="modal fade" id="partnerRedirectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 p-3">
+      <div class="modal-header border-0 pb-1">
+        <h5 class="modal-title fw-bold text-dark" id="partnerRedirectTitle">Переход на платформу партнёра</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small text-secondary">
+        <p class="mb-2" id="partnerRedirectText">Оформление заказа через выбранную платформу выполняется на стороне партнёра. Самовывоз со скидкой (-10%) доступен напрямую в корзине зелёной кнопкой.</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-bs-dismiss="modal">Остаться в корзине</button>
+        <a id="partnerRedirectConfirmBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm fw-bold text-white">Перейти на платформу</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function openPartnerRedirectModal(ev, url, partnerName) {
+  if (ev) ev.preventDefault();
+  if (!url || url === "#") return false;
+  const titleEl = document.getElementById("partnerRedirectTitle");
+  const textEl = document.getElementById("partnerRedirectText");
+  const linkEl = document.getElementById("partnerRedirectConfirmBtn");
+  if (titleEl) titleEl.textContent = `Переход на ${partnerName}`;
+  if (textEl) textEl.textContent = `Вы выбрали заказ через ${partnerName}. Нажмите «Перейти на ${partnerName}», чтобы открыть платформу в новом окне.`;
+  if (linkEl) {
+    linkEl.href = url;
+    linkEl.textContent = `Перейти на ${partnerName}`;
+  }
+  const modalEl = document.getElementById("partnerRedirectModal");
+  if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+  return false;
+}
 </script>
 
 </body>

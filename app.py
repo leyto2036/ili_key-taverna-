@@ -529,17 +529,25 @@ def _ensure_reservation_table_number_column() -> None:
         app.logger.warning("Could not ensure table_number column: %s", exc)
 
 
+def _table_busy_window(r) -> tuple:
+    from datetime import timedelta
+    start_dt = _dt.combine(r.reservation_date, r.reservation_time) - timedelta(minutes=60)
+    end_dt = _dt.combine(r.reservation_date, r.reservation_time) + timedelta(minutes=60)
+    return start_dt, end_dt
+
+
 def _is_table_busy(
     reservation_date: date,
     reservation_time: datetime_time,
     zone: str,
     table_number: int,
-    window_minutes: int = 120,
+    buffer_before_minutes: int = 60,
+    buffer_after_minutes: int = 60,
 ) -> bool:
     from datetime import timedelta
     target_dt = _dt.combine(reservation_date, reservation_time)
-    span = timedelta(minutes=window_minutes)
-    target_end = target_dt + span
+    target_start = target_dt - timedelta(minutes=buffer_before_minutes)
+    target_end = target_dt + timedelta(minutes=buffer_after_minutes)
     existing = Reservation.query.filter_by(
         reservation_date=reservation_date,
         zone=zone,
@@ -548,8 +556,9 @@ def _is_table_busy(
     ).all()
     for r in existing:
         existing_dt = _dt.combine(r.reservation_date, r.reservation_time)
-        existing_end = existing_dt + span
-        if target_dt < existing_end and target_end > existing_dt:
+        existing_start = existing_dt - timedelta(minutes=buffer_before_minutes)
+        existing_end = existing_dt + timedelta(minutes=buffer_after_minutes)
+        if target_start < existing_end and target_end > existing_start:
             return True
     return False
 
@@ -708,20 +717,80 @@ def cancel_reservation(reservation_id: int):
 
 @app.get("/api/reservations/availability")
 def reservation_availability():
-    """Return a simple daily seat counter; reservations are counted against 10 tables per zone."""
+    """Return table availability, busy windows (±60 min), and estimated wait times per zone."""
+    from datetime import timedelta
     _ensure_reservation_table_number_column()
     try:
         day = date.fromisoformat(request.args.get("date", date.today().isoformat()))
     except ValueError:
         return jsonify(error="Invalid date."), 400
-    occupied = {
-        zone: Reservation.query.filter_by(reservation_date=day, zone=zone, status="confirmed").count()
-        for zone in ("indoor", "terrace")
-    }
+    raw_time = (request.args.get("time") or "").strip()
+    try:
+        ref_time = datetime_time.fromisoformat(raw_time) if raw_time else _dt.now().time().replace(second=0, microsecond=0)
+    except ValueError:
+        ref_time = _dt.now().time().replace(second=0, microsecond=0)
+    ref_dt = _dt.combine(day, ref_time)
+
+    zones_info = {}
+    for zone in ("indoor", "terrace"):
+        confirmed = Reservation.query.filter_by(reservation_date=day, zone=zone, status="confirmed").all()
+        busy_tables = []
+        busy_table_nums = set()
+        for t_num in range(1, 11):
+            matching = [r for r in confirmed if r.table_number == t_num]
+            relevant = [
+                r for r in matching
+                if (ref_dt - timedelta(minutes=60)) < (_dt.combine(r.reservation_date, r.reservation_time) + timedelta(minutes=60))
+                and (ref_dt + timedelta(minutes=60)) > (_dt.combine(r.reservation_date, r.reservation_time) - timedelta(minutes=60))
+            ]
+            if relevant:
+                busy_table_nums.add(t_num)
+                latest_free = max(
+                    _dt.combine(r.reservation_date, r.reservation_time) + timedelta(minutes=60)
+                    for r in relevant
+                )
+                wait_mins = max(5, int((latest_free - ref_dt).total_seconds() // 60))
+                busy_tables.append({
+                    "table_number": t_num,
+                    "reservation_id": relevant[0].id,
+                    "free_from": latest_free.strftime("%H:%M"),
+                    "wait_minutes": wait_mins,
+                })
+        free_count = max(0, 10 - len(busy_table_nums))
+        next_free_mins = min([b["wait_minutes"] for b in busy_tables], default=0) if free_count == 0 else 0
+        zones_info[zone] = {
+            "free": free_count,
+            "busy_tables": busy_tables,
+            "estimated_wait_minutes": next_free_mins,
+        }
+
     return jsonify(
         date=day.isoformat(),
-        indoor_free=max(0, 10 - occupied["indoor"]),
-        terrace_free=max(0, 10 - occupied["terrace"]),
+        time=ref_time.strftime("%H:%M"),
+        buffer_minutes=60,
+        indoor_free=zones_info["indoor"]["free"],
+        terrace_free=zones_info["terrace"]["free"],
+        zones=zones_info,
+    )
+
+
+@app.post("/api/staff/reservations/<int:res_id>/release")
+def api_staff_release_reservation(res_id: int):
+    """Mark a table reservation as completed/freed early by staff."""
+    auth_header = request.headers.get("Authorization", "")
+    token = auth_header.replace("Bearer ", "", 1).strip() if auth_header.startswith("Bearer ") else request.headers.get("X-Staff-Token", "").strip()
+    expected = os.environ.get("STAFF_API_TOKEN", "").strip()
+    if not expected or token != expected:
+        return jsonify(error="Unauthorized"), 401
+    reservation = Reservation.query.get_or_404(res_id)
+    reservation.status = "completed"
+    db.session.commit()
+    return jsonify(
+        ok=True,
+        id=reservation.id,
+        table_number=reservation.table_number,
+        zone=reservation.zone,
+        status=reservation.status,
     )
 
 DEMO_NOTIFY_EMAIL = os.environ.get("DEMO_NOTIFY_EMAIL", "lehanefodov@gmail.com")

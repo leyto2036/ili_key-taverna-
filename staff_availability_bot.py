@@ -308,6 +308,33 @@ def handle_message(msg: dict) -> None:
     send_message(chat_id, "Неизвестная команда. Используйте /menu или /help.")
 
 
+
+PERSISTENT_REPLY_KEYBOARD = {
+    "keyboard": [
+        [{"text": "/menu"}, {"text": "🪑 Бронь столов"}],
+        [{"text": "🧹 Снять все отмены"}],
+    ],
+    "resize_keyboard": True,
+    "is_persistent": True,
+}
+
+
+def _release_reservation_via_api(res_id: int) -> dict:
+    base = os.environ.get("TAVERNA_API_BASE_URL", "https://ili-key-taverna.onrender.com").strip().rstrip("/")
+    token = os.environ.get("STAFF_API_TOKEN", "").strip()
+    req = urllib.request.Request(
+        f"{base}/api/staff/reservations/{res_id}/release",
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        data=b"{}",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def handle_callback(cq: dict) -> None:
     cq_id = cq.get("id")
     sender = cq.get("from") or {}
@@ -379,6 +406,15 @@ def handle_callback(cq: dict) -> None:
               edit_message(chat_id, message_id, txt, reply_markup=kb)
             if cq_id:
               answer_callback(cq_id, "Все отмены сняты")
+        elif kind == "rel" and len(parts) >= 2 and parts[1].isdigit():
+            res_id = int(parts[1])
+            _release_reservation_via_api(res_id)
+            res_txt = fetch_reservations_summary()
+            back_kb = {"inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]}
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, res_txt, reply_markup=back_kb)
+            if cq_id:
+                answer_callback(cq_id, f"Столик по брони #{res_id} освобождён")
     except Exception as exc:
         if cq_id:
             answer_callback(cq_id, f"Ошибка: {exc}")
