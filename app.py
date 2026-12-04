@@ -1436,25 +1436,6 @@ def api_update_menu_availability():
     if not data and request.form:
         data = dict(request.form)
 
-@app.delete("/api/staff/reservations/<int:res_id>")
-def api_staff_delete_reservation(res_id: int):
-    expected_token = os.environ.get("STAFF_API_TOKEN", "").strip()
-    provided_token = (
-        request.headers.get("X-Staff-Token", "").strip()
-        or str(request.args.get("token", "") or "").strip()
-    )
-    if not expected_token or provided_token != expected_token:
-        return jsonify({"ok": False, "error": "Unauthorized"}), 401
-
-    reservation = Reservation.query.get(res_id)
-    if not reservation:
-        return jsonify({"ok": False, "error": "Reservation not found"}), 404
-
-    reservation.status = "cancelled"
-    db.session.commit()
-    return jsonify({"ok": True, "id": reservation.id, "status": reservation.status}), 200
-
-
     provided_token = (
         request.headers.get("X-Staff-Token", "").strip()
         or str(data.get("token", "") or "").strip()
@@ -1518,6 +1499,25 @@ def api_staff_delete_reservation(res_id: int):
         current.append(canon)
     updated = _save_out_of_stock(current)
     return jsonify({"ok": True, "item": canon, "out_of_stock": updated})
+
+
+@app.delete("/api/staff/reservations/<int:res_id>")
+def api_staff_delete_reservation(res_id: int):
+    expected_token = os.environ.get("STAFF_API_TOKEN", "").strip()
+    provided_token = (
+        request.headers.get("X-Staff-Token", "").strip()
+        or str(request.args.get("token", "") or "").strip()
+    )
+    if not expected_token or provided_token != expected_token:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    reservation = Reservation.query.get(res_id)
+    if not reservation:
+        return jsonify({"ok": False, "error": "Reservation not found"}), 404
+
+    reservation.status = "cancelled"
+    db.session.commit()
+    return jsonify({"ok": True, "id": reservation.id, "status": reservation.status}), 200
 
 
 try:
