@@ -1739,16 +1739,11 @@ def api_waiter_call():
     _WAITER_CALL_COOLDOWNS[key] = now_ts
 
     zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
-    msg = (
-        f"🔔 Вызов официанта!
-"
-        f"Столик: №{table_num} ({zone_label})
-"
-        f"IP: {client_ip}"
-    )
+    nl = chr(10)
+    msg = f"🔔 Вызов официанта!{nl}Столик: №{table_num} ({zone_label}){nl}IP: {client_ip}"
     if note:
-        msg += f"
-Комментарий: {note}"
+        msg += f"{nl}Комментарий: {note}"
+    
 
     try:
         if "_send_telegram_booking_alert" in globals():
