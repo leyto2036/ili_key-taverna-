@@ -1776,6 +1776,9 @@ def api_waiter_call():
         app.logger.exception("Waiter call error: %s", exc)
         return jsonify(error=f"Ошибка вызова: {exc}"), 500
 
+if "csrf" in globals() and hasattr(csrf, "exempt"):
+    csrf.exempt(api_waiter_call)
+
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),
