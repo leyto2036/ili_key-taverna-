@@ -1711,61 +1711,43 @@ _WAITER_CALL_COOLDOWNS: dict[str, float] = {}
 
 
 
-def _notify_staff_waiter_call(msg: str) -> tuple[bool, str]:
-    """Send waiter call alert via existing Telegram helper or Bot API env vars."""
+
+
+
+def _send_waiter_telegram_alert(msg: str) -> bool:
     for fn_name in ("_send_telegram_booking_alert", "_send_telegram_alert", "_send_tg_message", "send_telegram_message"):
         fn = globals().get(fn_name)
         if callable(fn):
             try:
                 fn(msg)
-                return True, f"sent via {fn_name}"
+                return True
             except Exception as exc:
-                app.logger.warning("Helper %s failed: %s", fn_name, exc)
+                app.logger.warning("Waiter alert via %s failed: %s", fn_name, exc)
+    return False
 
-    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or "").strip()
-    raw_chats = (
-        os.environ.get("TELEGRAM_STAFF_CHAT_IDS")
-        or os.environ.get("TELEGRAM_CHAT_ID")
-        or os.environ.get("TELEGRAM_ALLOWED_USER_IDS")
-        or ""
-    )
-    chat_ids = [c.strip() for c in raw_chats.replace(";", ",").split(",") if c.strip()]
-    if token and chat_ids:
-        import urllib.request
-        import urllib.parse
-        sent_any = False
-        for cid in chat_ids:
-            try:
-                url = f"https://api.telegram.org/bot{token}/sendMessage"
-                payload = urllib.parse.urlencode({"chat_id": cid, "text": msg}).encode("utf-8")
-                req = urllib.request.Request(url, data=payload, method="POST")
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    if 200 <= resp.status < 300:
-                        sent_any = True
-            except Exception as exc:
-                app.logger.warning("Direct TG send to %s failed: %s", cid, exc)
-        if sent_any:
-            return True, "sent via Telegram Bot API"
-
-    return False, "Telegram уведомление не настроено на сервере"
 
 @app.post("/api/waiter-call")
 def api_waiter_call():
-    """Notify staff when a guest calls a waiter from a required table number."""
+    """Handle waiter call with a required table number and anti-spam cooldown."""
     import time as _time
     try:
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            data = request.form.to_dict() if request.form else {}
-        raw_table = str(data.get("table_number") or "").strip()
+        raw_body = request.get_json(silent=True)
+        if isinstance(raw_body, dict):
+            data = raw_body
+        elif request.form:
+            data = request.form.to_dict()
+        else:
+            data = {}
+
+        raw_table = str(data.get("table_number") or data.get("table") or "").strip()
         if not raw_table:
             return jsonify(error="Укажите номер столика — это обязательное поле."), 400
         try:
-            table_num = int(raw_table)
+            table_num = int(float(raw_table)) if "." in raw_table else int(raw_table)
         except (ValueError, TypeError):
             return jsonify(error="Номер столика должен быть числом."), 400
-        if not 1 <= table_num <= 20:
-            return jsonify(error="Укажите номер столика от 1 до 20."), 400
+        if table_num <= 0:
+            return jsonify(error="Укажите номер столика больше нуля."), 400
 
         zone = str(data.get("zone") or "indoor").strip().lower()
         if zone not in {"indoor", "terrace"}:
@@ -1787,14 +1769,13 @@ def api_waiter_call():
         if note:
             msg += f"{nl}Комментарий: {note}"
 
-        sent_ok, detail = _notify_staff_waiter_call(msg)
-        app.logger.info("Waiter call table=%s zone=%s ip=%s ok=%s (%s)", table_num, zone, client_ip, sent_ok, detail)
-        if sent_ok:
-            return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
-        return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Вызов столика №{table_num} принят ({detail})."), 200
+        sent = _send_waiter_telegram_alert(msg)
+        app.logger.info("Waiter call table=%s zone=%s ip=%s sent=%s", table_num, zone, client_ip, sent)
+        return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
     except Exception as exc:
         app.logger.exception("Waiter call error: %s", exc)
         return jsonify(error=f"Ошибка вызова: {exc}"), 500
+
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),
