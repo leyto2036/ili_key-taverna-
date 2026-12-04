@@ -525,6 +525,9 @@ def _ensure_reservation_table_number_column() -> None:
             if "table_number" not in cols:
                 with db.engine.begin() as conn:
                     conn.execute(text("ALTER TABLE reservation ADD COLUMN table_number INTEGER"))
+            if "stay_until" not in cols:
+                with db.engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE reservation ADD COLUMN stay_until VARCHAR(16)"))
     except Exception as exc:
         app.logger.warning("Could not ensure table_number column: %s", exc)
 
@@ -608,6 +611,19 @@ def create_reservation():
                 error="На выбранную дату и время в этой зоне свободных столиков нет. Выберите другую дату, время или зону.",
                 code="NO_TABLES_AVAILABLE",
             ), 409
+
+    raw_stay_until = (data.get("stay_until") or data.get("until_time") or "").strip()
+    stay_until_str = ""
+    if raw_stay_until:
+        try:
+            parsed_until = datetime_time.fromisoformat(raw_stay_until)
+            start_dt_check = _dt.combine(reservation_date, reservation_time)
+            end_dt_check = _dt.combine(reservation_date, parsed_until)
+            if end_dt_check <= start_dt_check:
+                return jsonify(error="Время окончания пребывания должно быть позже времени начала брони."), 400
+            stay_until_str = parsed_until.strftime("%H:%M")
+        except ValueError:
+            return jsonify(error="Некорректный формат времени окончания пребывания (ожидается ЧЧ:ММ)."), 400
 
     guest_name = (data.get("guest_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
     guest_email = (data.get("guest_email") or data.get("email") or "").strip()[:120]
@@ -1672,6 +1688,76 @@ def _start_embedded_staff_bot() -> None:
     t.start()
 
 _start_embedded_staff_bot()
+
+
+try:
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+except Exception as _pf_err:
+    app.logger.warning("ProxyFix not applied: %s", _pf_err)
+
+
+def _get_client_ip() -> str:
+    xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    if xff:
+        return xff
+    xri = (request.headers.get("X-Real-IP") or "").strip()
+    if xri:
+        return xri
+    return (request.remote_addr or "unknown").strip()
+
+
+_WAITER_CALL_COOLDOWNS: dict[str, float] = {}
+
+
+@app.post("/api/waiter-call")
+def api_waiter_call():
+    """Notify staff in Telegram when a guest calls a waiter from a required table number."""
+    import time as _time
+    data = request.get_json(silent=True) or request.form or {}
+    raw_table = str(data.get("table_number") or "").strip()
+    if not raw_table:
+        return jsonify(error="Укажите номер столика — это обязательное поле."), 400
+    try:
+        table_num = int(raw_table)
+    except ValueError:
+        return jsonify(error="Номер столика должен быть числом."), 400
+    if not 1 <= table_num <= 20:
+        return jsonify(error="Укажите корректный номер столика (от 1 до 20)."), 400
+
+    zone = (data.get("zone") or "indoor").strip().lower()
+    if zone not in {"indoor", "terrace"}:
+        zone = "indoor"
+    note = str(data.get("note") or "").strip()[:120]
+    client_ip = _get_client_ip()
+    key = f"{zone}:{table_num}"
+    now_ts = _time.monotonic()
+    last_ts = _WAITER_CALL_COOLDOWNS.get(key, 0.0)
+    if now_ts - last_ts < 30.0:
+        remain = int(30.0 - (now_ts - last_ts)) + 1
+        return jsonify(error=f"Вызов для столика №{table_num} уже отправлен. Повторите через {remain} сек."), 429
+    _WAITER_CALL_COOLDOWNS[key] = now_ts
+
+    zone_label = "Зал (Indoor)" if zone == "indoor" else "Терраса (Terrace)"
+    msg = (
+        f"🔔 Вызов официанта!
+"
+        f"Столик: №{table_num} ({zone_label})
+"
+        f"IP: {client_ip}"
+    )
+    if note:
+        msg += f"
+Комментарий: {note}"
+
+    try:
+        if "_send_telegram_booking_alert" in globals():
+            _send_telegram_booking_alert(msg)
+    except Exception as exc:
+        app.logger.warning("Waiter alert send warning: %s", exc)
+
+    app.logger.info("Waiter call from table=%s zone=%s ip=%s", table_num, zone, client_ip)
+    return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
 
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),

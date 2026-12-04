@@ -408,6 +408,24 @@ def handle_callback(cq: dict) -> None:
               answer_callback(cq_id, "Все отмены сняты")
         elif kind == "rel" and len(parts) >= 2 and parts[1].isdigit():
             res_id = int(parts[1])
+            confirm_txt = (
+                f"⚠️ Подтвердите досрочное освобождение стола по брони #{res_id}.\n"
+                f"Нажмите «Да, освободить», только если гости уже ушли."
+            )
+            confirm_kb = {
+                "inline_keyboard": [
+                    [
+                        {"text": "✅ Да, освободить", "callback_data": f"rel_ok:{res_id}"},
+                        {"text": "❌ Отмена", "callback_data": "m:res"},
+                    ]
+                ]
+            }
+            if chat_id and message_id:
+                edit_message(chat_id, message_id, confirm_txt, reply_markup=confirm_kb)
+            if cq_id:
+                answer_callback(cq_id, "Подтвердите освобождение стола")
+        elif kind == "rel_ok" and len(parts) >= 2 and parts[1].isdigit():
+            res_id = int(parts[1])
             _release_reservation_via_api(res_id)
             res_txt = fetch_reservations_summary()
             back_kb = {"inline_keyboard": [[{"text": "⬅️ В меню", "callback_data": "m:home"}]]}

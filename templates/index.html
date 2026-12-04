@@ -395,12 +395,15 @@
 
     <!-- Плавающая корзина -->
     <div class="floating-container">
-        <a href="{{ links.phone }}" class="floating-phone-btn" title="{{ 'Связаться' if current_lang == 'ru' else ('Contact' if current_lang == 'en' else 'Kontakt') }}">
-            <i class="fas fa-phone-alt"></i>
-        </a>
         <a href="#" class="floating-cart-btn" data-bs-toggle="modal" data-bs-target="#cartModal">
             <i class="fas fa-shopping-cart fs-5"></i>
             <span id="floatingCartCount">0</span> <span id="pcsLabel">{{ t.pcs_unit }}</span> | <span id="floatingCartSum">0.00 €</span>
+        </a>
+        <button type="button" id="floatingWaiterBellBtn" class="btn btn-warning rounded-circle shadow d-inline-flex align-items-center justify-content-center" style="width:46px;height:46px;" title="Вызвать официанта" aria-label="Вызвать официанта" onclick="openWaiterCallModal()">
+            <i class="fas fa-bell text-dark"></i>
+        </button>
+        <a href="{{ links.phone }}" class="floating-phone-btn" title="{{ 'Связаться' if current_lang == 'ru' else ('Contact' if current_lang == 'en' else 'Kontakt') }}">
+            <i class="fas fa-phone-alt"></i>
         </a>
     </div>
 
@@ -1204,14 +1207,12 @@ function openPartnerRedirectModal(ev, url, partnerName) {
   const btn = document.getElementById("tavernaCenterScrollBtn");
   if (!btn) return;
 
-  function updateScrollDirection() {
-    const doc = document.documentElement;
-    const scrollTop = window.scrollY || doc.scrollTop || 0;
-    const viewportH = window.innerHeight || doc.clientHeight || 0;
-    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-    const nearBottom = totalH <= viewportH + 40 || (scrollTop + viewportH) >= (totalH - 120);
+  let lastY = window.scrollY || document.documentElement.scrollTop || 0;
+  let isAutoScrolling = false;
+  let autoTargetY = 0;
 
-    if (nearBottom) {
+  function setArrowDir(dir) {
+    if (dir === "up") {
       btn.classList.add("is-up");
       btn.setAttribute("title", "Наверх");
       btn.setAttribute("aria-label", "Прокрутить наверх");
@@ -1222,17 +1223,47 @@ function openPartnerRedirectModal(ev, url, partnerName) {
     }
   }
 
+  function onScroll() {
+    const doc = document.documentElement;
+    const currY = window.scrollY || doc.scrollTop || 0;
+    const viewportH = window.innerHeight || doc.clientHeight || 0;
+    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+
+    if (isAutoScrolling) {
+      if (Math.abs(currY - autoTargetY) < 12 || currY <= 4 || (currY + viewportH) >= (totalH - 4)) {
+        isAutoScrolling = false;
+        setArrowDir(currY <= 20 ? "down" : "up");
+      }
+      lastY = currY;
+      return;
+    }
+
+    if (currY <= 16) {
+      setArrowDir("down");
+    } else if ((currY + viewportH) >= (totalH - 16)) {
+      setArrowDir("up");
+    } else if (currY < lastY - 2) {
+      setArrowDir("up");
+    } else if (currY > lastY + 2) {
+      setArrowDir("down");
+    }
+    lastY = currY;
+  }
+
   btn.addEventListener("click", function() {
     const doc = document.documentElement;
-    const isUp = btn.classList.contains("is-up");
-    const targetY = isUp ? 0 : Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-    window.scrollTo({ top: targetY, behavior: "smooth" });
+    const goingUp = btn.classList.contains("is-up");
+    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    autoTargetY = goingUp ? 0 : totalH;
+    isAutoScrolling = true;
+    setArrowDir(goingUp ? "down" : "up");
+    window.scrollTo({ top: autoTargetY, behavior: "smooth" });
   });
 
-  window.addEventListener("scroll", updateScrollDirection, { passive: true });
-  window.addEventListener("resize", updateScrollDirection, { passive: true });
-  document.addEventListener("DOMContentLoaded", updateScrollDirection);
-  updateScrollDirection();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  document.addEventListener("DOMContentLoaded", onScroll);
+  onScroll();
 })();
 </script>
 
@@ -1250,6 +1281,93 @@ function openPartnerRedirectModal(ev, url, partnerName) {
     }
   }
 </style>
+
+
+<div class="modal fade" id="waiterCallModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 p-3">
+      <div class="modal-header border-0 pb-1">
+        <h5 class="modal-title fw-bold text-dark"><i class="fas fa-bell text-warning me-2"></i>Вызов официанта</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="waiterCallForm" onsubmit="submitWaiterCall(event)">
+        <div class="modal-body small">
+          <div class="mb-2">
+            <label for="waiterTableInput" class="form-label fw-bold text-dark">Номер столика (обязательно) *</label>
+            <input type="number" min="1" max="20" required class="form-control form-control-sm" id="waiterTableInput" placeholder="Например: 3">
+          </div>
+          <div class="mb-2">
+            <label for="waiterZoneSelect" class="form-label fw-bold text-dark">Зона</label>
+            <select class="form-select form-select-sm" id="waiterZoneSelect">
+              <option value="indoor">Зал (Indoor)</option>
+              <option value="terrace">Терраса (Terrace)</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="waiterNoteInput" class="form-label fw-bold text-dark">Пожелание (необязательно)</label>
+            <input type="text" maxlength="120" class="form-control form-control-sm" id="waiterNoteInput" placeholder="Счёт, напитки, помощь...">
+          </div>
+          <div id="waiterCallStatus" class="small mt-2"></div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-bs-dismiss="modal">Закрыть</button>
+          <button type="submit" id="waiterCallSubmitBtn" class="btn btn-warning btn-sm fw-bold text-dark">Позвать официанта</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+function openWaiterCallModal() {
+  const statusEl = document.getElementById("waiterCallStatus");
+  if (statusEl) { statusEl.textContent = ""; statusEl.className = "small mt-2"; }
+  const modalEl = document.getElementById("waiterCallModal");
+  if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+}
+async function submitWaiterCall(ev) {
+  ev.preventDefault();
+  const tableEl = document.getElementById("waiterTableInput");
+  const zoneEl = document.getElementById("waiterZoneSelect");
+  const noteEl = document.getElementById("waiterNoteInput");
+  const statusEl = document.getElementById("waiterCallStatus");
+  const btnEl = document.getElementById("waiterCallSubmitBtn");
+  const tableVal = (tableEl && tableEl.value ? tableEl.value.trim() : "");
+  if (!tableVal) {
+    if (statusEl) { statusEl.textContent = "Укажите номер столика."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+    return;
+  }
+  if (btnEl) btnEl.disabled = true;
+  try {
+    const resp = await fetch("/api/waiter-call", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        table_number: Number(tableVal),
+        zone: zoneEl ? zoneEl.value : "indoor",
+        note: noteEl ? noteEl.value.trim() : ""
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.ok) {
+      if (statusEl) { statusEl.textContent = data.message || "Официант вызван."; statusEl.className = "small mt-2 text-success fw-bold"; }
+      setTimeout(() => {
+        const modalEl = document.getElementById("waiterCallModal");
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+          window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }
+      }, 900);
+    } else {
+      if (statusEl) { statusEl.textContent = data.error || "Ошибка отправки вызова."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+    }
+  } catch (err) {
+    if (statusEl) { statusEl.textContent = "Сетевая ошибка при вызове официанта."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+</script>
 
 </body>
 </html>
