@@ -1758,7 +1758,6 @@ def api_waiter_call():
 
     app.logger.info("Waiter call from table=%s zone=%s ip=%s", table_num, zone, client_ip)
     return jsonify(ok=True, table_number=table_num, zone=zone, message=f"Официант вызван к столику №{table_num}."), 200
-
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),
