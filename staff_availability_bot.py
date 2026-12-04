@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-API_BASE_URL = os.environ.get("TAVERNA_API_BASE_URL", "http://127.0.0.1:5000").strip().rstrip("/")
+API_BASE_URL = os.environ.get("TAVERNA_API_BASE_URL", "https://ili-key-taverna.onrender.com").strip().rstrip("/")
 STAFF_API_TOKEN = os.environ.get("STAFF_API_TOKEN", "").strip()
 ALLOWED_IDS_RAW = os.environ.get("TELEGRAM_ALLOWED_USER_IDS", "").strip()
 

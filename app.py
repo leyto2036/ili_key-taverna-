@@ -1564,6 +1564,42 @@ def menu_photos_page():
 def health_check():
     return jsonify({"ok": True, "service": "taverna"}), 200
 
+# === Embedded Telegram Staff Bot Launcher ===
+import fcntl as _fcntl
+import threading as _threading
+
+_BOT_LOCK_HANDLE = None
+
+def _start_embedded_staff_bot() -> None:
+    global _BOT_LOCK_HANDLE
+    if os.environ.get("DISABLE_EMBEDDED_BOT", "0").strip() == "1":
+        return
+    if not os.environ.get("TELEGRAM_BOT_TOKEN", "").strip():
+        return
+    lock_path = "/tmp/taverna_staff_bot.lock"
+    try:
+        fh = open(lock_path, "w", encoding="utf-8")
+        _fcntl.flock(fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+        _BOT_LOCK_HANDLE = fh
+    except OSError:
+        return
+
+    if not os.environ.get("TAVERNA_API_BASE_URL", "").strip():
+        port_val = os.environ.get("PORT", "5000").strip() or "5000"
+        os.environ["TAVERNA_API_BASE_URL"] = f"http://127.0.0.1:{port_val}"
+
+    def _run_bot_loop() -> None:
+        try:
+            import staff_availability_bot as _bot_mod
+            _bot_mod.main()
+        except Exception as _exc:
+            print("Embedded staff bot stopped with error:", _exc)
+
+    t = _threading.Thread(target=_run_bot_loop, name="taverna-staff-bot", daemon=True)
+    t.start()
+
+_start_embedded_staff_bot()
+
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "0.0.0.0"),
             port=int(os.environ.get("PORT", "5000")),
