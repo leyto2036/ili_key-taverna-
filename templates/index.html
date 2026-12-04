@@ -1164,5 +1164,78 @@ function openPartnerRedirectModal(ev, url, partnerName) {
 }
 </script>
 
+
+<!-- Стрелка быстрой прокрутки вверх / вниз по центру снизу -->
+<style>
+  .taverna-center-scroll-btn {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 1040;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 24, 31, 0.88);
+    color: #ffc107;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+  }
+  .taverna-center-scroll-btn:hover {
+    background: rgba(33, 37, 41, 0.98);
+    transform: translateX(-50%) translateY(-2px);
+  }
+  .taverna-center-scroll-btn i {
+    transition: transform 0.22s ease;
+  }
+  .taverna-center-scroll-btn.is-up i {
+    transform: rotate(180deg);
+  }
+</style>
+<button type="button" id="tavernaCenterScrollBtn" class="taverna-center-scroll-btn" aria-label="Прокрутить вниз или вверх" title="Вниз / Вверх">
+  <i class="fas fa-arrow-down" id="tavernaCenterScrollIcon"></i>
+</button>
+<script>
+(function() {
+  const btn = document.getElementById("tavernaCenterScrollBtn");
+  if (!btn) return;
+
+  function updateScrollDirection() {
+    const doc = document.documentElement;
+    const scrollTop = window.scrollY || doc.scrollTop || 0;
+    const viewportH = window.innerHeight || doc.clientHeight || 0;
+    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    const nearBottom = totalH <= viewportH + 40 || (scrollTop + viewportH) >= (totalH - 120);
+
+    if (nearBottom) {
+      btn.classList.add("is-up");
+      btn.setAttribute("title", "Наверх");
+      btn.setAttribute("aria-label", "Прокрутить наверх");
+    } else {
+      btn.classList.remove("is-up");
+      btn.setAttribute("title", "Вниз");
+      btn.setAttribute("aria-label", "Прокрутить вниз");
+    }
+  }
+
+  btn.addEventListener("click", function() {
+    const doc = document.documentElement;
+    const isUp = btn.classList.contains("is-up");
+    const targetY = isUp ? 0 : Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  });
+
+  window.addEventListener("scroll", updateScrollDirection, { passive: true });
+  window.addEventListener("resize", updateScrollDirection, { passive: true });
+  document.addEventListener("DOMContentLoaded", updateScrollDirection);
+  updateScrollDirection();
+})();
+</script>
+
 </body>
 </html>
