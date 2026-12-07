@@ -1,9 +1,9 @@
 services:
-  - type: web
+- type: web
     name: ili_key-taverna-
     runtime: python
     plan: free
     region: frankfurt
     buildCommand: pip install -r requirements.txt gunicorn
-    startCommand: bash -c "python3 staff_availability_bot.py & exec gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --threads 2 app:app"
+    startCommand: gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --threads 2 app:app
     autoDeploy: true
