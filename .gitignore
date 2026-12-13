@@ -18,3 +18,7 @@ instance/*.log
 instance/out_of_stock.json
 .backup_*
 .env.bot
+
+instance/*.db
+instance/*.db.*
+instance/*.backup*
