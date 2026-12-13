@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('de') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galerie &amp; Atmosphäre — Taverna Yamas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-dark text-white">
+<nav class="navbar navbar-dark bg-black border-bottom border-warning border-opacity-25 sticky-top">
+    <div class="container d-flex justify-content-between align-items-center py-2">
+        <a class="navbar-brand fw-bold text-warning m-0" href="/">
+            <i class="fas fa-arrow-left me-2"></i>Taverna Yamas
+        </a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-warning text-dark fw-bold" href="/#menuSection">Speisekarte</a>
+        </div>
+    </div>
+</nav>
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <h1 class="fw-bold text-warning m-0">Einblicke in die Taverna Yamas</h1>
+            <p class="text-light opacity-75 m-0">Innenraum, Bar, Terrasse, Öffnungszeiten und getrennte Bildergalerien für Speisen.</p>
+        </div>
+        <span class="badge bg-warning text-dark fw-bold px-3 py-2">{{ gallery_media_count }} Medien</span>
+    </div>
+    {% for section in gallery_sections %}
+    <section class="mb-5" aria-labelledby="gallery-{{ section.key }}">
+        <div class="d-flex align-items-center gap-2 border-bottom border-warning border-opacity-50 pb-2 mb-3">
+            <h2 class="h4 text-warning fw-bold mb-0" id="gallery-{{ section.key }}">{{ section.title }}</h2>
+            <span class="badge bg-secondary">{{ section["items"]|length }}</span>
+            {% if section.album_pages|length > 1 %}
+            <div class="album-page-nav ms-auto" data-gallery-page-nav aria-label="{{ section.title }} pages">
+                <div class="album-page-dots" data-gallery-dots>
+                    {% for page in section.album_pages %}
+                    <button type="button" class="album-page-dot {% if loop.first %}is-active{% endif %}" data-gallery-page="{{ loop.index0 }}" aria-label="Photo sheet {{ loop.index }}">I</button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% if section.album_pages %}
+        <div class="album-sheet-stage gallery-sheet-stage">
+        <div class="album-menu-pages gallery-album-pages">
+            {% for page in section.album_pages %}
+            <div class="menu-category-grid menu-album-grid album-menu-page gallery-album-page {% if loop.first %}is-active{% endif %}"
+                 data-album-page="{{ loop.index0 }}"
+                 aria-hidden="{{ 'false' if loop.first else 'true' }}">
+            {% for stack in page %}
+            <article class="menu-dish-item menu-album-card scene" data-dish-name="{{ stack[0].note or stack[0].folder }}">
+                <header class="album-card-header">
+                    <h5>{{ section.title }}</h5>
+                    <div class="album-roman-nav" aria-label="{{ section.title }} pages">
+                        {% for item in stack %}
+                        <button type="button"
+                                class="album-roman-dot {% if loop.first %}is-active{% endif %}"
+                                data-slide-index="{{ loop.index0 }}"
+                                aria-label="Foto {{ loop.index }}: {{ item.note or item.folder }}"></button>
+                        {% endfor %}
+                    </div>
+                </header>
+                <div class="album-card-surface" tabindex="0">
+                    {% for item in stack %}
+                    <section class="album-slide {% if loop.first %}is-active{% endif %}"
+                             data-slide-index="{{ loop.index0 }}"
+                             aria-hidden="{{ 'false' if loop.first else 'true' }}">
+                        <div class="album-photo{% if 'logo' in section.title|lower or 'beschilderung' in section.title|lower %} album-photo-contain{% endif %}" style="background-image:url('{{ item.url }}')">
+                            <span class="album-photo-index">{{ loop.index }}</span>
+                        </div>
+                        <div class="album-copy">
+                            <h6 class="album-dish-name">{{ item.note or item.folder }}</h6>
+                            <p class="album-tease">{{ item.folder }}</p>
+                            <a class="btn btn-sm btn-warning text-dark fw-bold" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">
+                                Original öffnen
+                            </a>
+                        </div>
+                    </section>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+            </div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+    {% endfor %}
+</main>
+<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Über uns — Taverna Yamas</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .about-hero-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-height: 420px;
+            max-height: 620px;
+            object-fit: cover;
+        }
+
+        .about-photo-image {
+            display: block;
+            width: 100%;
+            height: clamp(240px, 24vw, 340px);
+            object-fit: cover;
+        }
+
+        .about-photo-card {
+            transition: transform 180ms ease, box-shadow 180ms ease;
+        }
+
+        .about-photo-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 1rem 2rem rgba(0, 0, 0, .2);
+        }
+
+        @media (max-width: 575.98px) {
+            .about-hero-image {
+                height: 260px;
+                min-height: 260px;
+            }
+
+            .about-photo-image {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark text-white">
+<nav class="navbar navbar-dark bg-black border-bottom border-warning border-opacity-25 py-3">
+    <div class="container d-flex justify-content-between align-items-center gap-2">
+        <a class="navbar-brand fw-bold text-warning m-0" href="{{ url_for('index') }}">
+            <i class="fas fa-utensils me-2"></i>Taverna Yamas
+        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('index') }}" class="btn btn-outline-warning btn-sm fw-bold">
+                <i class="fas fa-arrow-left me-1"></i>Menu
+            </a>
+            <a href="{{ links.maps }}"
+               target="_blank" rel="noopener noreferrer" class="btn btn-warning btn-sm fw-bold text-dark">
+                <i class="fas fa-route me-1"></i>Google Maps
+            </a>
+        </div>
+    </div>
+</nav>
+<main class="container py-4 py-md-5">
+    <section class="bg-white text-dark rounded-4 shadow overflow-hidden mb-4">
+        <div class="row g-0 align-items-stretch">
+            <div class="col-12 col-lg-7">
+                <img src="{{ url_for('static', filename='images/about/taverna-interior.jpg') }}"
+                     alt="Heller Gastraum der Taverna Yamas mit gedeckten Tischen"
+                     class="about-hero-image" fetchpriority="high">
+            </div>
+            <div class="col-12 col-lg-5 d-flex align-items-center">
+                <div class="p-4 p-md-5">
+                    <span class="badge bg-warning text-dark fw-bold mb-3">Griechische Gastfreundschaft in München</span>
+                    <h1 class="fw-bold mb-3">Ein Ort zum Ankommen und Genießen</h1>
+                    <p class="text-muted mb-3">
+                        Bei Taverna Yamas treffen griechische Küche und herzliche Gastfreundschaft auf eine entspannte Atmosphäre. Nehmen Sie Platz, genießen Sie den Abend mit Ihren Liebsten oder holen Sie Ihre Lieblingsgerichte einfach ab.
+                    </p>
+                    <p class="text-muted mb-3">
+                        Ob ein gemütliches Essen im hellen Gastraum, ein gemeinsamer Abend an der Bar oder eine entspannte Auszeit auf der Terrasse: Bei uns finden Sie einen Platz zum Wohlfühlen und Genießen. Wir freuen uns darauf, Sie mit griechischen Spezialitäten und persönlicher Gastfreundschaft willkommen zu heißen.
+                    </p>
+                    <p class="text-muted mb-4">{{ venue_address }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ links.maps }}"
+                           target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-bold text-dark">
+                            <i class="fas fa-map-marker-alt me-1"></i>Route planen
+                        </a>
+                        <a href="{{ url_for('index') }}#menuSection" class="btn btn-outline-dark fw-bold">
+                            <i class="fas fa-utensils me-1"></i>Speisekarte
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="about-spaces-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <p class="text-warning text-uppercase fw-bold small mb-1">Taverna Yamas</p>
+                <h2 id="about-spaces-title" class="h3 fw-bold mb-0">Einblicke in unsere Taverne</h2>
+                <p class="text-white-50 mt-2 mb-0">
+                    Entdecken Sie den Gastraum, liebevoll gedeckte Tische und unsere Terrasse – verschiedene Plätze für entspannte Stunden und gute Gespräche.
+                </p>
+            </div>
+            <span class="text-white-50">Wir freuen uns auf Ihren Besuch.</span>
+        </div>
+        <div class="row g-3 g-lg-4">
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
+                    <img src="{{ url_for('static', filename='images/about/taverna-terrace.jpg') }}"
+                         alt="Sitzplätze auf der Terrasse der Taverna Yamas"
+                         class="about-photo-image" loading="lazy" decoding="async">
+                    <div class="p-3 p-md-4">
+                        <h3 class="h5 fw-bold mb-1">Unsere Terrasse</h3>
+                        <p class="text-muted small mb-0">Ein geschützter Platz im Freien für entspannte Stunden und griechische Gastfreundschaft.</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
+                    <img src="{{ url_for('static', filename='images/about/taverna-exterior.jpg') }}"
+                         alt="Taverna Yamas und der Außenbereich am Tag"
+                         class="about-photo-image" loading="lazy" decoding="async">
+                    <div class="p-3 p-md-4">
+                        <h3 class="h5 fw-bold mb-1">Mitten in München</h3>
+                        <p class="text-muted small mb-0">Finden Sie uns und planen Sie Ihre Route direkt über Google Maps.</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
+                    <img src="{{ url_for('static', filename='images/sorted/showcase/hall-dining-area-01.jpg') }}"
+                         alt="Gemütlicher Sitzbereich im Gastraum der Taverna Yamas"
+                         class="about-photo-image" loading="lazy" decoding="async">
+                    <div class="p-3 p-md-4">
+                        <h3 class="h5 fw-bold mb-1">Ein Platz zum Wohlfühlen</h3>
+                        <p class="text-muted small mb-0">Warme Beleuchtung und ein einladender Tisch machen den Gastraum zum Ort für gemeinsame Abende.</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
+                    <img src="{{ url_for('static', filename='images/sorted/showcase/hall-table-setting-01.jpg') }}"
+                         alt="Gedeckter Tisch im Innenraum der Taverna Yamas"
+                         class="about-photo-image" loading="lazy" decoding="async">
+                    <div class="p-3 p-md-4">
+                        <h3 class="h5 fw-bold mb-1">Mit Liebe vorbereitet</h3>
+                        <p class="text-muted small mb-0">Gedeckte Tische laden dazu ein, griechische Küche in guter Gesellschaft zu genießen.</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
+                    <img src="{{ url_for('static', filename='images/sorted/showcase/taverna-terrace-wide-01.jpg') }}"
+                         alt="Weitblick auf Sitzplätze im Außenbereich der Taverna Yamas"
+                         class="about-photo-image" loading="lazy" decoding="async">
+                    <div class="p-3 p-md-4">
+                        <h3 class="h5 fw-bold mb-1">Draußen zusammensitzen</h3>
+                        <p class="text-muted small mb-0">Auch im Außenbereich ist Platz für eine entspannte Pause und schöne gemeinsame Momente.</p>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

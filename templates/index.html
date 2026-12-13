@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t.title }}</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% if csrf_token is defined %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+</head>
+<!-- Top-left Google Maps Route Badge -->
+<a href="{{ links.maps }}"
+   target="_blank"
+   rel="noopener noreferrer"
+   class="ty-top-left-route-badge"
+   aria-label="{{ 'Проложить маршрут в Google Maps' if current_lang == 'ru' else ('Route in Google Maps' if current_lang == 'en' else 'Route in Google Maps') }}"
+   title="{{ 'Проложить маршрут в Google Maps' if current_lang == 'ru' else ('Route in Google Maps' if current_lang == 'en' else 'Route in Google Maps') }}">
+    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+</a>
+<body data-theme="light">
+<div class="sticky-top bg-dark text-white border-bottom border-warning border-opacity-50 shadow py-2 px-2 px-md-4" id="stickyTopHeader" style="z-index: 1030;">
+    <div class="container-fluid d-flex flex-column gap-2">
+        <div class="position-relative d-flex align-items-center w-100">
+            <a href="{{ url_for('index') }}"
+               class="navbar-brand fw-bold text-warning m-0 px-3 py-2 rounded-3 border border-warning bg-black bg-opacity-50 d-flex align-items-center justify-content-center gap-3 w-100 shadow-sm text-decoration-none"
+               style="font-size: clamp(1.65rem, 3.4vw, 2.5rem); letter-spacing: 1.4px; line-height: 1.1; text-transform: uppercase; padding-right: 3.75rem !important;">
+                <img src="{{ url_for('static', filename='images/logo_yamas.png') }}"
+                     alt="Taverna Yamas Logo"
+                     class="flex-shrink-0"
+                     style="height: 58px; width: 58px; object-fit: cover; border-radius: 10px; border: 2px solid rgba(255,193,7,0.85);">
+                <span class="text-truncate w-100 text-center" style="letter-spacing: 1.8px;">Taverna Yamas</span>
+            </a>
+            <button class="btn btn-outline-warning position-absolute end-0 me-2 flex-shrink-0 px-3 py-2"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebar"
+                    aria-label="Menu drawer"
+                    style="z-index: 2;">
+                <i class="fas fa-bars fs-5"></i>
+            </button>
+        </div>
+        <div class="d-flex flex-column align-items-stretch gap-2 w-100" id="topOrderBar">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100" id="pickupAndPartnersBar">
+                <button type="button" data-pickup-center="1" class="btn btn-warning fw-bold text-dark rounded-3 pickup-standalone-btn shadow" onclick="goToMenuForPickup(event)">
+                    <i class="fas fa-walking me-2"></i>{{ 'Самовынос' if current_lang == 'ru' else ('Pickup' if current_lang == 'en' else 'Abholung') }} • {{ t.to_order }} (-10%)
+                </button>
+                <div class="d-flex align-items-center justify-content-center gap-2" id="deliveryPartnersRow">
+                    <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 bg-secondary delivery-partner-tag" onclick="return openPartnerRedirectModal(event, this.href, 'Lieferando')">Lieferando</a>
+                    <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 bg-secondary delivery-partner-tag" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
+                    <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" data-delivery-item="1" class="btn btn-sm fw-bold text-white rounded-2 border border-light bg-secondary delivery-partner-tag" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats</a>
+                </div>
+                <button type="button" id="themeBulbToggle" class="theme-bulb-btn flex-shrink-0" title="День / Ночь" aria-label="День / Ночь" onclick="toggleTavernaTheme()">💡</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Навигация -->
+<!-- Шапка -->
+    <header class="hero" id="heroHeader">
+<div class="container">
+<div class="yinyang-duo mb-2">
+                <h1 class="display-3 fw-bold m-0 greek-ornament-title"><span>Taverna Yamas</span></h1>
+                <span class="yinyang-symbol" aria-hidden="true" title="Taverna &amp; Bar — Yin &amp; Yang"></span>
+                <a href="#neighborBarSection" class="yinyang-pill-bar text-decoration-none"><i class="fas fa-martini-glass-citrus me-1"></i>Bar</a>
+            </div>
+            <p class="lead mb-3 text-light px-2">{{ t.subtitle }}</p>
+
+            <div class="mb-4 d-flex flex-wrap align-items-center justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-warning px-4 py-2 fw-bold rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#tablesModal">
+                    <i class="fas fa-calendar-check me-2"></i><span>{{ t.reserve_btn }}</span>
+                </button>
+                <a href="{{ url_for('about') }}" class="btn btn-outline-light px-4 py-2 fw-bold rounded-pill shadow-sm">
+                    <i class="fas fa-store me-2"></i><span>{{ 'О нас' if current_lang == 'ru' else ('About us' if current_lang == 'en' else 'Über uns') }}</span>
+                </a>
+                <a href="{{ url_for('photo_gallery_page') }}" class="btn btn-outline-warning px-4 py-2 fw-bold rounded-pill shadow-sm">
+                    <i class="fas fa-images me-2"></i><span>{{ 'Фото таверны' if current_lang == 'ru' else ('Venue photos' if current_lang == 'en' else 'Fotos & Bereiche') }}</span>
+                </a>
+            </div>
+
+            <button class="btn btn-warning btn-lg px-5 py-3 fw-bold shadow-lg text-dark" data-bs-toggle="modal" data-bs-target="#orderModal">
+                <i class="fas fa-shopping-bag me-2"></i>{{ t.order_btn }}
+            </button>
+        </div>
+    </header>
+
+
+    <!-- Главный блок -->
+<section class="container my-4" id="menuSection">
+    <div class="bg-white p-3 p-md-4 rounded-4 shadow-sm text-dark border">
+        <div class="row g-3 align-items-start">
+            </div>
+
+            <div class="col-12">
+                
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h3 class="fw-bold m-0">{{ t.menu_title }}</h3>
+            <span class="badge bg-light text-dark border py-2 px-3" title="{{ t.sort_label }}">
+                <i class="fas fa-sort-amount-down text-warning me-1"></i>{{ t.sort_label }}
+            </span>
+        </div>
+        <p class="small text-muted mb-3">{{ t.hours_kitchen }}</p>
+
+        <div id="menuItemsGrid">
+            {% if menu_photo_groups %}
+            <section class="menu-category-section mb-4" aria-label="Gerichte mit Foto">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <h4 class="h6 fw-bold m-0 border-bottom pb-2">Menü — Albumkarten</h4>
+                    <div id="albumComboStatus" class="album-combo-status" role="status" aria-live="polite">
+                        <span class="album-combo-progress">0 / 6</span>
+                        <strong>-12%</strong>
+                    </div>
+                </div>
+                <div class="album-sheet-stage" id="albumSheetStage">
+                <button type="button" id="albumTopPrev" class="album-edge-arrow album-edge-arrow-up" aria-label="Previous menu page">↑</button>
+                <div class="album-menu-pages">
+                    {% for page in menu_photo_pages %}
+                    <div class="menu-category-grid menu-album-grid album-menu-page {% if loop.first %}is-active{% endif %}"
+                         data-album-page="{{ loop.index0 }}"
+                         aria-hidden="{{ 'false' if loop.first else 'true' }}">
+                    {% for group in page %}
+                    <article class="menu-dish-item menu-album-card scene"
+                             data-category="{{ group.category }}"
+                             data-category-title="{{ group.title_key|e }}"
+                             data-demand="50"
+                             data-orig-index="{{ loop.index0 }}"
+                             data-adult="{{ 'true' if group.adult else 'false' }}"
+                             data-dish-name="{{ group['items'][0].name|e }}">
+                        <header class="album-card-header">
+                            <h5>{{ group.title }}{% if group.adult %} <span class="album-adult-badge">18+</span>{% endif %}</h5>
+                            <div class="album-roman-nav" aria-label="{{ group.title }} pages">
+                                {% for item in group["items"] %}
+                                <button type="button"
+                                        class="album-roman-dot {% if loop.first %}is-active{% endif %}"
+                                        data-slide-index="{{ loop.index0 }}"
+                                        aria-label="Page {{ loop.index }}: {{ item.name }}"
+                                        aria-current="{{ 'true' if loop.first else 'false' }}"></button>
+                                {% endfor %}
+                            </div>
+                        </header>
+                        <div class="album-card-surface" tabindex="0">
+                            {% for item in group["items"] %}
+                            <section class="album-slide {% if loop.first %}is-active{% endif %}"
+                                     data-slide-index="{{ loop.index0 }}"
+                                     data-dish-name="{{ item.name|e }}"
+                                     aria-hidden="{{ 'false' if loop.first else 'true' }}">
+                                <div class="album-photo{% if not item.img %} album-photo-empty{% endif %}" style="background-image:url('{{ item.img or url_for('static', filename='images/logo_yamas.png') }}')">
+                                    <span class="album-photo-index">{{ loop.index }}</span>
+                                </div>
+                                <div class="album-copy">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <h6 class="album-dish-name">{{ item.name }}</h6>
+                                        <strong class="album-price">{{ item.price }}</strong>
+                                    </div>
+                                    <p class="album-tease">{{ item.desc or '' }}</p>
+                                    <div class="dish-qty-slot album-order-slot"
+                                         data-ty-canon-name="{{ item.name|e }}"
+                                         onclick="event.stopPropagation();">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                data-ty-canon-name="{{ item.name|e }}"
+                                                onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1, {{ item.id }})"
+                                                aria-label="Eine Portion {{ item.name }} entfernen">−</button>
+                                        <span class="dish-qty-big is-empty px-1"
+                                              data-dish-qty="{{ item.name|e }}"
+                                              data-dish-id="{{ item.id }}"
+                                              data-ty-canon-name="{{ item.name|e }}">0</span>
+                                        <button type="button" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap"
+                                                data-canonical-name="{{ item.name|e }}"
+                                                data-ty-canon-name="{{ item.name|e }}"
+                                                onclick="albumAddDish(event, '{{ item.name|e }}', '{{ item.price|e }}', {{ item.id }}, {{ 'true' if group.adult else 'false' }})"
+                                                aria-label="In den Warenkorb: {{ item.name }}">
+                                            <i class="fas fa-cart-plus me-1"></i>In den Warenkorb
+                                        </button>
+                                    </div>
+                                </div>
+                            </section>
+                            {% endfor %}
+                            <button type="button" class="album-page-hint" aria-label="Next album page">
+                                <span class="album-edge edge-one"></span>
+                                <span class="album-edge edge-two"></span>
+                                <span class="album-glow"></span>
+                                <span class="album-up-arrow">↑</span>
+                            </button>
+                        </div>
+                    </article>
+                    {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" id="albumBottomNext" class="album-edge-arrow album-edge-arrow-down" aria-label="Next menu page">↓</button>
+                </div>
+            </section>
+            {% endif %}
+
+        </div>
+    
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Отсек соседнего бара на этой же платформе -->
+<section class="container my-5" id="neighborBarSection">
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-dark text-white">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <span class="badge bg-warning text-dark fw-bold mb-2"><i class="fas fa-martini-glass-citrus me-1"></i>{{ 'Nachbar-Bar • Единая платформа' if current_lang == 'ru' else ('Neighbor Bar • Unified Platform' if current_lang == 'en' else 'Nachbar-Bar • Gemeinsame Plattform') }}</span>
+                    <h3 class="fw-bold m-0 text-warning">Nachbarbar — Yamas Lounge &amp; Bar</h3>
+                    <p class="text-light opacity-75 small mb-0 mt-1">{{ 'Рядом с таверной • Коктейли, греческие напитки и барные закуски в той же корзине (самовывоз -10%)' if current_lang == 'ru' else ('Next to the taverna • Cocktails, Greek drinks & bar meze in the same cart (pickup -10%)' if current_lang == 'en' else 'Direkt neben der Taverna • Cocktails, griechische Drinks & Bar-Meze im selben Warenkorb (Abholung -10%)') }}</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    
+                    
+                    <button type="button" class="btn btn-outline-warning btn-sm fw-bold" onclick="switchPlatformZone('taverna')">
+                        <i class="fas fa-utensils me-1"></i>{{ 'Зал Таверны' if current_lang == 'ru' else ('Taverna Hall' if current_lang == 'en' else 'Taverna-Bereich') }}
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#callVenueModal">
+                        <i class="fas fa-phone-volume me-1"></i>Lokal anrufen
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4" id="barFilterButtons">
+                <button type="button" class="btn btn-sm btn-warning fw-bold text-dark active" onclick="filterBarItems('all', this)">{{ 'Все позиции' if current_lang == 'ru' else ('All items' if current_lang == 'en' else 'Alle') }}</button>
+                <button type="button" class="btn btn-sm btn-outline-warning fw-bold" onclick="filterBarItems('cocktails', this)">{{ 'Коктейли &amp; Спиртное (18+)' if current_lang == 'ru' else ('Cocktails &amp; Spirits (18+)' if current_lang == 'en' else 'Cocktails &amp; Spirituosen (18+)') }}</button>
+                <button type="button" class="btn btn-sm btn-outline-warning fw-bold" onclick="filterBarItems('beer_wine', this)">{{ 'Пиво &amp; Вино (18+)' if current_lang == 'ru' else ('Beer &amp; Wine (18+)' if current_lang == 'en' else 'Bier &amp; Wein (18+)') }}</button>
+                <button type="button" class="btn btn-sm btn-outline-warning fw-bold" onclick="filterBarItems('meze_na', this)">{{ 'Барное мезе &amp; Б/А' if current_lang == 'ru' else ('Bar Meze &amp; Non-Alc' if current_lang == 'en' else 'Bar-Meze &amp; Alkoholfrei') }}</button>
+            </div>
+
+            <div class="row g-3" id="neighborBarCards">
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="cocktails">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Ouzo Spritz & Citrus', 8.50, 8, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+<div class="d-flex align-items-center gap-2 mb-2"><img src="/static/images/logo_yamas.png" alt="Ouzo" class="bar-thumb-preview rounded-3 border" style="width:56px;height:56px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation(); openDrinkPhotoPreview(this.src, 'Ouzo')" title="{{ 'Нажмите, чтобы увеличить' if current_lang == 'ru' else ('Click to enlarge' if current_lang == 'en' else 'Zum Vergrößern anklicken') }}"></div>
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Ouzo Spritz &amp; Citrus</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">8.50 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Анисовый аперитив, свежий лимон, мята и лёд • ~8 мин' if current_lang == 'ru' else ('Anise aperitif, fresh lemon, mint &amp; ice • ~8 min' if current_lang == 'en' else 'Anis-Aperitif, frische Zitrone, Minze &amp; Eis • ~8 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="cocktails">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Aegean Negroni', 10.50, 8, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Aegean Negroni</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">10.50 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Средиземноморский джин, красный вермут, апельсиновая цедра • ~8 мин' if current_lang == 'ru' else ('Mediterranean gin, sweet vermouth, orange peel • ~8 min' if current_lang == 'en' else 'Mediterraner Gin, roter Wermut, Orangenzeste • ~8 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="cocktails">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Metaxa 12* Sour', 11.00, 7, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Metaxa 12* Sour</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">11.00 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Греческий бренди Metaxa 12*, лимонный фреш, биттер • ~7 мин' if current_lang == 'ru' else ('Greek brandy Metaxa 12*, fresh lemon, bitters • ~7 min' if current_lang == 'en' else 'Griechischer Brandy Metaxa 12*, Zitronensaft, Bitters • ~7 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="cocktails">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Santorini Sunset Spritz', 9.50, 7, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Santorini Sunset Spritz</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">9.50 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Игристое, персик, апельсин и базилик • ~7 мин' if current_lang == 'ru' else ('Sparkling wine, peach, orange &amp; basil • ~7 min' if current_lang == 'en' else 'Schaumwein, Pfirsich, Orange &amp; Basilikum • ~7 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="beer_wine">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Mythos & Draft Beer', 5.20, 5, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Mythos &amp; Draft Beer</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">5.20 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Охлаждённое разливное / греческое пиво из соседнего бара • ~5 мин' if current_lang == 'ru' else ('Chilled draft / Greek beer from the neighbor bar • ~5 min' if current_lang == 'en' else 'Gekühltes Fass- / griechisches Bier aus der Nachbarbar • ~5 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="beer_wine">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Assyrtiko Santorini (Glass)', 7.90, 5, true)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Assyrtiko Santorini (Glass)</h6>
+                                    <span class="badge bg-danger">18+</span>
+                                    <span class="badge bg-warning text-dark">7.90 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Сухое белое греческое вино с минеральным послевкусием • ~5 мин' if current_lang == 'ru' else ('Dry Greek white wine with mineral finish • ~5 min' if current_lang == 'en' else 'Trockener griechischer Weißwein mit mineralischem Abgang • ~5 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="meze_na">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Bar Meze Platter', 12.00, 12, false)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Bar Meze Platter</h6>
+                                    <span class="badge bg-success">0%</span>
+                                    <span class="badge bg-warning text-dark">12.00 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Оливки Каламата, фета с орегано, пита и тцадзики к бару • ~12 мин' if current_lang == 'ru' else ('Kalamata olives, oregano feta, pita &amp; tzatziki for the bar • ~12 min' if current_lang == 'en' else 'Kalamata-Oliven, Feta mit Oregano, Pita &amp; Tzatziki zur Bar • ~12 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 bar-item-card" data-bar-cat="meze_na">
+                    <div class="card h-100 bg-secondary bg-opacity-25 text-white border border-warning border-opacity-25 rounded-3" style="cursor:pointer;" onclick="addBarItemToCart('Bar: Virgin Aegean Tonic', 6.40, 6, false)">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h6 class="fw-bold text-warning mb-0">Virgin Aegean Tonic</h6>
+                                    <span class="badge bg-success">0%</span>
+                                    <span class="badge bg-warning text-dark">6.40 €</span>
+                                </div>
+                                <p class="small text-light opacity-75 mb-2">{{ 'Освежающий безалкогольный микс с огурцом, лаймом и розмарином • ~6 мин' if current_lang == 'ru' else ('Refreshing non-alcoholic mix with cucumber, lime &amp; rosemary • ~6 min' if current_lang == 'en' else 'Erfrischender alkoholfreier Mix mit Gurke, Limette &amp; Rosmarin • ~6 Min.') }}</p>
+                            </div>
+                            
+                            <div class="dish-qty-slot bar-qty-slot mt-2" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, -1)" title="-1">−</button>
+                                <span class="dish-qty-big is-empty text-warning" data-bar-qty="1">0</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" onclick="adjustBarItemQty(this, 1)" title="+1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section></section>
+<!-- Модальное окно галереи страниц меню -->
+    <div class="modal fade" id="menuGalleryModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-4 bg-dark text-white">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-warning"><i class="fas fa-book-open me-2"></i>Original Speisekarte</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="menuCarousel" class="carousel slide" data-bs-ride="false">
+                        <div class="carousel-inner rounded-4 overflow-hidden shadow">
+                            {% for img_url in menu_images %}
+                            <div class="carousel-item {% if loop.first %}active{% endif %}">
+                                <img src="{{ img_url }}" class="d-block w-100" style="max-height: 75vh; object-fit: contain; background: #000;" alt="Speisekarte Seite">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#menuCarousel" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#menuCarousel" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Плавающая корзина -->
+    <div class="floating-container">
+        <a href="#" class="floating-cart-btn" data-bs-toggle="modal" data-bs-target="#cartModal">
+            <i class="fas fa-shopping-cart fs-5"></i>
+            <span id="floatingCartCount">0</span> <span id="pcsLabel">{{ t.pcs_unit }}</span> | <span id="floatingCartSum">0.00 €</span>
+        </a>
+        <a href="{{ links.phone }}" class="floating-phone-btn" title="{{ 'Связаться' if current_lang == 'ru' else ('Contact' if current_lang == 'en' else 'Kontakt') }}">
+            <i class="fas fa-phone-alt"></i>
+        </a>
+    </div>
+
+    <!-- Корзина модальное -->
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark"><i class="fas fa-shopping-cart text-warning me-2"></i>{{ t.cart_title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info rounded-3 p-3 mb-3 d-none" id="cartFulfillmentPrompt">
+    <div class="fw-bold small mb-2"><i class="fas fa-question-circle me-1"></i>{{ t.cart_choose_method }}</div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="chooseCartPickup()">
+            <i class="fas fa-walking me-1"></i>{{ t.pickup_title }}
+        </button>
+        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Lieferando')">Lieferando</a>
+        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
+        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm fw-bold text-white bg-secondary" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats</a>
+    </div>
+</div>
+
+<div id="cartItemsList" class="small text-muted mb-3">{{ t.cart_empty }}</div>
+                    <div class="d-flex justify-content-between fw-bold text-dark border-top pt-3 mb-4">
+                        <span>{{ t.total_sum }}</span>
+                        <span id="cartTotalPrice">0.00 €</span>
+                    </div>
+                        <button type="button" class="btn btn-danger w-100 fw-bold mt-2" onclick="clearCart()">
+                            <i class="fas fa-trash-alt me-1"></i>{{ t.clear_cart_btn }}
+                        </button>
+                    
+<div class="mb-3">
+    <label for="modeDelivery" class="form-label small fw-bold text-dark d-block">{{ 'Способ получения / Bestellart' if current_lang == 'ru' else ('Order type / Bestellart' if current_lang == 'en' else 'Bestellart') }}</label>
+    <div class="btn-group w-100" role="group">
+        <input type="radio" class="btn-check d-none" name="fulfillmentMode" id="modeDelivery" value="pickup" checked onchange="updateCartUI()">
+
+        <input type="radio" class="btn-check" name="fulfillmentMode" id="modePickup" value="pickup" checked onchange="updateCartUI()">
+        <label class="btn btn-outline-success btn-sm fw-bold" for="modePickup">🏃 {{ t.pickup_title }}</label>
+    </div>
+</div>
+<div id="pickupDiscountRow" class="d-flex justify-content-between small text-success fw-bold mb-2 d-none">
+    <span>{{ t.pickup_title }}:</span>
+    <span id="cartDiscountAmount">-0.00 €</span>
+</div>
+<div class="d-flex justify-content-between align-items-center small bg-light border rounded-3 px-2 py-2 mb-3">
+    <span class="fw-bold text-dark"><i class="fas fa-clock text-primary me-1"></i>{{ 'Примерное время ожидания:' if current_lang == 'ru' else ('Estimated wait time:' if current_lang == 'en' else 'Voraussichtliche Wartezeit:') }}</span>
+    <span id="cartWaitTimeBadge" class="badge bg-primary text-white">—</span>
+</div>
+<button id="checkoutSubmitBtn" type="button" class="btn btn-success btn-lg w-100 fw-bold text-white mb-2" onclick="completeOrderAndGenerateReceipt()">
+    <i class="fas fa-lock me-1"></i> {{ t.checkout_btn }}
+</button>
+<div id="checkoutFeedback" class="d-none" role="alert" aria-live="polite"></div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Бронирование -->
+    <div class="modal fade" id="tablesModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-warning"><i class="fas fa-chair me-2"></i>{{ t.tables_modal_title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-success small mb-3">
+                        <i class="fas fa-info-circle me-1"></i> <span id="modalTablesInfoText">{{ t.tables_info }}</span>
+                    </div>
+                    <div class="small text-muted mb-3">
+                        <div>{{ t.hours_mon }}</div>
+                        <div>{{ t.hours_tue }}</div>
+                        <div>{{ t.hours_fri }}</div>
+                        <div class="mt-1">{{ t.hours_reservation }}</div>
+                    </div>
+                    <form onsubmit="reserveTable(event)">
+                        <div class="mb-3">
+                            <label for="resZone" class="form-label small fw-bold">Зона / Bereich</label>
+                            <select class="form-select" id="resZone" name="zone">
+                                <option value="indoor">Зал (Indoor)</option>
+                                <option value="terrace">Терраса (Terrace)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resTable" class="form-label small fw-bold">Столик / Tisch</label>
+                            <select class="form-select" id="resTable" name="table_number">
+                                <option value="auto">Любой свободный (1–10)</option>
+                                <option value="1">Столик №1</option>
+                                <option value="2">Столик №2</option>
+                                <option value="3">Столик №3</option>
+                                <option value="4">Столик №4</option>
+                                <option value="5">Столик №5</option>
+                                <option value="6">Столик №6</option>
+                                <option value="7">Столик №7</option>
+                                <option value="8">Столик №8</option>
+                                <option value="9">Столик №9</option>
+                                <option value="10">Столик №10</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resDate" class="form-label small fw-bold">{{ t.date_label }}</label>
+                            <input type="date" class="form-control" required id="resDate">
+                        </div>
+                        <div class="mb-3">
+                            <label for="resTime" class="form-label small fw-bold">{{ t.time_label }}</label>
+                            <select class="form-select" required id="resTime" disabled>
+                                <option value="">{{ 'Bitte zuerst ein Datum wählen' if current_lang == 'de' else ('Select a date first' if current_lang == 'en' else 'Сначала выберите дату') }}</option>
+                            </select>
+                            <small id="reservationHoursMessage" class="form-text text-muted">
+                                {{ 'Wählen Sie ein Datum, um verfügbare Zeiten anzuzeigen.' if current_lang == 'de' else ('Choose a date to see available times.' if current_lang == 'en' else 'Выберите дату, чтобы увидеть доступное время.') }}
+                            </small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resEmail" class="form-label small fw-bold">E-Mail для подтверждения / Bestätigungs-E-Mail</label>
+                            <input type="email" class="form-control" id="resEmail" name="guest_email" placeholder="name@beispiel.de">
+                        </div>
+                        <div class="mb-3">
+                            <label for="resPersons" class="form-label small fw-bold">{{ t.persons_label }}</label>
+                            <input type="number" class="form-control" min="1" max="10" value="2" required id="resPersons">
+                        </div>
+                        <div id="reserveFeedback" class="small text-danger mb-2"></div>
+                        <button type="submit" class="btn btn-warning w-100 fw-bold text-dark py-2">{{ t.reserve_submit }}</button>
+                    </form>
+                    <hr class="my-3">
+                    <div class="input-group input-group-sm">
+                        <input type="number" min="1" class="form-control" id="cancelBookingId" placeholder="№ брони для отмены">
+                        <button type="button" class="btn btn-outline-danger" onclick="cancelBookingById()">Отменить бронь</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Заказ -->
+    <div class="modal fade" id="orderModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 p-3">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary">{{ t.order_modal_title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="small text-muted mb-3">{{ t.hours_kitchen }}</p>
+                    <a href="{{ links.phone }}" class="btn-pickup mb-4" onclick="goToMenuForPickup(event)">
+                        <div class="fs-5"><i class="fas fa-box me-2"></i>{{ t.pickup_title }}</div>
+                        <small class="fw-normal opacity-75 d-block mt-1">{{ t.pickup_sub }}</small>
+                    </a>
+                    <div class="text-muted small mb-3">{{ t.partners_title }}</div>
+                    <div class="d-flex flex-column gap-2 mb-4">
+                        <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Lieferando')">Lieferando</a>
+                        <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
+                        <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats <div class="text-warning small">Код: {{ links.uber_code }}</div></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Боковая панель с Impressum -->
+    <div class="offcanvas offcanvas-end offcanvas-dark" tabindex="-1" id="sidebar">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title fw-bold text-warning"><i class="fas fa-utensils me-2"></i>{{ t.sidebar_header }}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="mb-4">
+                 <span id="toggleToolsLabel">{{ t.toggle_tools }}</span>
+                </button>
+            </div>
+            <div class="mb-4">
+                <h6 class="text-warning fw-bold"><i class="fas fa-door-open me-2"></i>{{ t.hours_title }}</h6>
+                <p class="small text-white mb-1"><strong>{{ t.hours_mon }}</strong></p>
+                <p class="small text-white mb-1"><strong>{{ t.hours_tue }}</strong></p>
+                <p class="small text-white mb-0"><strong>{{ t.hours_fri }}</strong></p>
+                <p class="small text-white-50 mt-2 mb-0">{{ t.hours_kitchen }}</p>
+            </div>
+            <div class="mb-4">
+                <h6 class="text-warning fw-bold"><i class="fas fa-phone me-2"></i>{{ t.contact_venue }}</h6>
+                <a href="{{ links.phone }}" class="btn btn-outline-light btn-sm w-100 text-start mb-2"><i class="fas fa-phone me-2"></i>{{ venue_phone }}</a>
+            </div>
+            <div class="border-top border-secondary pt-3">
+                <a class="text-warning fw-bold text-decoration-none d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#legalCollapse" role="button">
+                    <span><i class="fas fa-scale-balanced me-2"></i>{{ t.legal_title }}</span>
+                    <i class="fas fa-chevron-down small"></i>
+                </a>
+                <div class="collapse show mt-2" id="legalCollapse">
+                    <div class="p-2 bg-dark rounded border border-secondary small text-light">
+                        <strong class="text-warning d-block mb-1">{{ t.legal_name }}</strong>
+                        <span class="d-block mb-1"><i class="fas fa-user-tie me-1"></i> Inhaber / Verantwortlich: {{ legal_owner or '[Name des Inhabers eintragen]' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-location-dot me-1"></i> {{ legal_address or t.legal_address }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-phone me-1"></i> Tel.: {{ venue_phone or '[Telefon eintragen]' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-envelope me-1"></i> {{ venue_email or '[E-Mail eintragen]' }}</span>
+                        {% if legal_register %}<span class="d-block mb-1">Registergericht / Nummer: {{ legal_register }}</span>{% endif %}
+                        <span class="d-block text-warning mb-1">Steuernummer: {{ legal_tax_number or '[eintragen]' }}</span>
+                        {% if legal_vat_id %}<span class="d-block mb-1">USt-IdNr.: {{ legal_vat_id }}</span>{% endif %}
+                        <span class="d-block text-info border-top border-secondary pt-1 mt-1">{{ t.privacy_policy }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="text-center py-4 border-top border-secondary mt-5">
+        <div class="container">
+            <p class="mb-1 text-light">© 2026 {{ t.legal_name }} — All Rights Reserved.</p>
+            <p class="mb-2">
+                <a href="#" class="text-warning text-decoration-none me-3" data-bs-toggle="offcanvas" data-bs-target="#sidebar">Impressum</a>
+                <a href="#" class="text-warning text-decoration-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar">{{ t.privacy_policy }}</a>
+            </p>
+            <small class="text-warning fw-bold d-block mt-2" style="font-size: 0.85rem; letter-spacing: 1px;">{{ t.dev_by }}</small>
+        </div>
+    
+{% if legal_tax_number or legal_vat_id or vat_rate_display or cash_register_number or tse_serial_number %}
+<div id="tavernaReceiptTaxMeta" class="small text-muted mt-3 pt-2 border-top">
+  {% if legal_tax_number or vat_rate_display or legal_vat_id %}<div>{% if legal_tax_number %}<strong>Steuernummer:</strong> {{ legal_tax_number }}{% endif %}{% if vat_rate_display %} &nbsp;|&nbsp; <strong>MwSt.:</strong> {{ vat_rate_display }}{% endif %}{% if legal_vat_id %} &nbsp;|&nbsp; <strong>USt-IdNr.:</strong> {{ legal_vat_id }}{% endif %}</div>{% endif %}
+  {% if cash_register_number %}<div><strong>Kassenseriennummer:</strong> {{ cash_register_number }}</div>{% endif %}
+  {% if tse_serial_number %}<div class="text-break"><strong>TSE-Seriennummer:</strong> {{ tse_serial_number }}</div>{% endif %}
+</div>
+{% endif %}
+
+</footer>
+
+    <script>
+        window.TAVERNA_KITCHEN_OPEN = {{ kitchen_open_now|tojson }};
+        window.TAVERNA_RESERVATION_HOURS = {{ reservation_hours|tojson }};
+        window.TAVERNA_RESERVATION_DURATION_MINUTES = {{ reservation_duration_minutes|tojson }};
+        window.TAVERNA_TIMEZONE = {{ venue_timezone|tojson }};
+        window.TAVERNA_LANGUAGE = {{ current_lang|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+<!-- Модальное окно карты и видео как добраться -->
+<div class="modal fade" id="mapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-3 p-md-4">
+            <div class="modal-header border-0 pb-2">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-map-marker-alt text-danger me-2"></i>{{ venue_address }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <div class="ratio ratio-16x9 rounded-4 overflow-hidden border mb-3">
+                    <iframe
+                        src="{{ links.maps_embed }}"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        title="Taverna Yamas Map">
+                    </iframe>
+                </div>
+                <h6 class="fw-bold mb-2"><i class="fas fa-video text-warning me-2"></i>{{ 'Как добраться / Anfahrt' if current_lang == 'ru' else ('Directions / Anfahrt' if current_lang == 'en' else 'Anfahrt') }}</h6>
+                <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark border position-relative">
+                    <video id="anfahrtVideo" class="w-100 h-100" style="object-fit: cover;" muted autoplay loop playsinline controls preload="metadata"
+                           onerror="this.classList.add('d-none'); document.getElementById('anfahrtVideoFallback')?.classList.remove('d-none');">
+                        <source src="{{ url_for('static', filename='videos/anfahrt.mp4') }}" type="video/mp4">
+                    </video>
+                    <div id="anfahrtVideoFallback" class="d-none d-flex align-items-center justify-content-center h-100 text-light p-3 text-center small">
+                        {{ 'Видео-маршрут будет показан автоматически после добавления файла' if current_lang == 'ru' else ('Route video will appear automatically after adding' if current_lang == 'en' else 'Das Routenvideo erscheint automatisch, sobald die Datei') }} <code>static/videos/anfahrt.mp4</code>.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="floatingModesNav" class="floating-modes-nav">
+    <button type="button" class="btn btn-warning text-dark fw-bold shadow-lg rounded-end-4 px-2 py-2 d-flex align-items-center gap-1"
+            onclick="toggleFloatingModesDrawer()" title="Режимы / Kategorien">
+        <i class="fas fa-compass"></i>
+        <span class="small d-none d-md-inline">{{ t.sort_label }}</span>
+    </button>
+    <div id="floatingModesDrawer" class="floating-modes-drawer bg-white text-dark rounded-4 shadow-lg border p-2 mt-1 d-none">
+        <div class="d-flex flex-column gap-1" id="menuCategoryFilters">
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn" data-cat="food" onclick="selectModeAndJump('food', this)">
+                <i class="fas fa-utensils me-2"></i>{{ t.mode_food or ('Еда' if lang == 'ru' else ('Food' if lang == 'en' else 'Essen')) }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn" data-cat="drinks" onclick="selectModeAndJump('drinks', this)">
+                <i class="fas fa-tint me-2"></i>{{ t.mode_drinks or ('Напитки' if lang == 'ru' else ('Drinks' if lang == 'en' else 'Getränke')) }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn" data-cat="pizza" onclick="selectModeAndJump('pizza', this)">
+                <i class="fas fa-pizza-slice me-2"></i>{{ t.mode_pizza or ('Пицца' if lang == 'ru' else ('Pizza' if lang == 'en' else 'Pizza')) }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn" data-cat="pasta" onclick="selectModeAndJump('pasta', this)">
+                <i class="fas fa-bacon me-2"></i>{{ t.mode_pasta or ('Паста' if lang == 'ru' else ('Pasta' if lang == 'en' else 'Pasta')) }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn" data-cat="sauces" onclick="selectModeAndJump('sauces', this)">
+                <i class="fas fa-mortar-pestle me-2"></i>{{ t.mode_sauces or ('Соусы' if lang == 'ru' else ('Sauces' if lang == 'en' else 'Soßen')) }}
+            </button>
+            {% for category_title in menu_photo_category_titles %}
+            <button type="button"
+                    class="btn btn-sm btn-outline-warning text-dark fw-bold text-start menu-cat-btn"
+                    data-album-category-title="{{ category_title|e }}"
+                    onclick="selectAlbumCategoryTitle('{{ category_title|e }}', this)">
+                <i class="fas fa-list-ul me-2"></i>{{ category_title }}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+
+<!-- Модальное окно звонка в заведение -->
+<div class="modal fade" id="callVenueModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-4">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-phone-volume text-success me-2"></i>Anruf bei Taverna Yamas &amp; Bar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">Прямой контакт с заведением и соседним баром ({{ venue_address }}):</p>
+                <div class="d-grid gap-2 mb-3">
+                    <a href="{{ links.phone }}" class="btn btn-success fw-bold py-2">
+                        <i class="fas fa-phone me-2"></i>Позвонить: {{ venue_phone }}
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-phone="{{ venue_phone }}" onclick="copyVenuePhone(this.dataset.phone)">
+                        <i class="fas fa-copy me-1"></i>Скопировать номер {{ venue_phone }}
+                    </button>
+                </div>
+                <div class="bg-light rounded-3 p-3 small">
+                    <div class="fw-bold mb-1">Часы работы / Öffnungszeiten:</div>
+                    <div>{{ t.hours_mon }}</div>
+                    <div>{{ t.hours_tue }}</div>
+                    <div>{{ t.hours_fri }}</div>
+                    <div class="mt-2 text-muted">{{ t.hours_kitchen }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Модальное окно подтверждения возраста 18+ (без сбора персональных данных) -->
+<div class="modal fade" id="ageVerifyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-4">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-shield-halved me-2"></i>Подтверждение возраста 18+ / Altersbestätigung</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small mb-3">
+                    Персональные данные, фото паспорта или номера документов на сайте <strong>не собираются и не сохраняются</strong>. Фактическая проверка возраста может проводиться при выдаче/получении заказа.
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="ageConfirmCheckbox">
+                    <label class="form-check-label small fw-bold" for="ageConfirmCheckbox">
+                        Подтверждаю, что мне исполнилось 18 лет (для алкогольных позиций)
+                    </label>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-success fw-bold" onclick="confirmAgeVerification()">
+                        <i class="fas fa-check me-1"></i>Подтвердить 18+
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно звонка в заведение -->
+<div class="modal fade" id="callVenueModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-4">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-phone-volume text-success me-2"></i>Anruf bei Taverna Yamas &amp; Bar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">Прямой контакт с заведением и соседним баром ({{ venue_address }}):</p>
+                <div class="d-grid gap-2 mb-3">
+                    <a href="{{ links.phone }}" class="btn btn-success fw-bold py-2">
+                        <i class="fas fa-phone me-2"></i>Позвонить: {{ venue_phone }}
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-phone="{{ venue_phone }}" onclick="copyVenuePhone(this.dataset.phone)">
+                        <i class="fas fa-copy me-1"></i>Скопировать номер {{ venue_phone }}
+                    </button>
+                </div>
+                <div class="bg-light rounded-3 p-3 small">
+                    <div class="fw-bold mb-1">Часы работы / Öffnungszeiten:</div>
+                    <div>{{ t.hours_mon }}</div>
+                    <div>{{ t.hours_tue }}</div>
+                    <div>{{ t.hours_fri }}</div>
+                    <div class="mt-2 text-muted">{{ t.hours_kitchen }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Модальное окно подтверждения возраста 18+ с фиктивными данными и макетом документа -->
+<div class="modal fade" id="ageVerifyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-4">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-id-card me-2"></i>Подтверждение возраста 18+ / Altersnachweis (Demo)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning py-2 px-3 small mb-3">
+                    Для алкогольных позиций соседнего бара требуется подтверждение возраста <strong>18+</strong>. Ниже подставлены <strong>фиктивные тестовые данные и макет паспорта/ID</strong> для проверки сценария.
+                </div>
+
+                <div class="row g-3 align-items-center mb-3">
+                    <div class="col-12 col-md-6">
+                        <div class="border rounded-3 p-2 bg-light text-center">
+                            <svg viewBox="0 0 360 210" class="w-100 rounded-2 shadow-sm" style="max-height: 195px;" role="img" aria-label="Фиктивный макет документа 18+">
+                                <rect x="0" y="0" width="360" height="210" rx="12" fill="#18345e"/>
+                                <rect x="12" y="12" width="336" height="186" rx="8" fill="#eef4fc" stroke="#90b4e8" stroke-width="1.5"/>
+                                <rect x="12" y="12" width="336" height="32" rx="8" fill="#18345e"/>
+                                <text x="24" y="33" fill="#ffd43b" font-size="13" font-weight="bold" font-family="Arial, sans-serif">DEMO PASS / AUSWEIS • 18+ VERIFIED</text>
+                                <rect x="26" y="58" width="84" height="106" rx="6" fill="#cdd9ea" stroke="#6c8ab5" stroke-width="1.5"/>
+                                <circle cx="68" cy="92" r="20" fill="#5c7699"/>
+                                <path d="M38 148 C40 124, 96 124, 98 148 Z" fill="#5c7699"/>
+                                <text x="68" y="158" text-anchor="middle" fill="#18345e" font-size="9" font-weight="bold" font-family="Arial, sans-serif">MOCK PHOTO</text>
+                                <text x="124" y="74" fill="#18345e" font-size="11" font-weight="bold" font-family="Arial, sans-serif">NAME: MUSTER, MAX DEMO</text>
+                                <text x="124" y="96" fill="#2b3a4a" font-size="11" font-family="Arial, sans-serif">GEBURTSDATUM: 14.03.1992 (34 J.)</text>
+                                <text x="124" y="118" fill="#2b3a4a" font-size="11" font-family="Arial, sans-serif">DOKUMENT-NR.: DE-DEMO-849201</text>
+                                <text x="124" y="140" fill="#198754" font-size="11" font-weight="bold" font-family="Arial, sans-serif">STATUS: ALTER 18+ BESTÄTIGT</text>
+                                <rect x="124" y="150" width="204" height="22" rx="4" fill="#fff3cd" stroke="#ffc107"/>
+                                <text x="226" y="165" text-anchor="middle" fill="#664d03" font-size="10" font-weight="bold" font-family="Arial, sans-serif">NUR FÜR DEMO / TESTZWECKE</text>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="mb-2">
+                            <label for="mockIdName" class="form-label small fw-bold mb-1">ФИО по документу (фиктивные)</label>
+                            <input type="text" id="mockIdName" class="form-control form-control-sm" value="Max Demo Muster">
+                        </div>
+                        <div class="mb-2">
+                            <label for="mockIdDob" class="form-label small fw-bold mb-1">Дата рождения</label>
+                            <input type="text" id="mockIdDob" class="form-control form-control-sm" value="14.03.1992">
+                        </div>
+                        <div class="mb-2">
+                            <label for="mockIdNumber" class="form-label small fw-bold mb-1">Номер паспорта / ID (заглушка)</label>
+                            <input type="text" id="mockIdNumber" class="form-control form-control-sm" value="DE-DEMO-849201">
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="ageConfirmCheckbox" checked>
+                            <label class="form-check-label small fw-bold" for="ageConfirmCheckbox">
+                                Подтверждаю, что мне исполнилось 18 лет (демо-проверка)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="fillPresetMockId()">
+                        <i class="fas fa-wand-magic-sparkles me-1"></i>Подставить тестовый паспорт
+                    </button>
+                    <button type="button" class="btn btn-success fw-bold" onclick="confirmAgeVerification()">
+                        <i class="fas fa-shield-check me-1"></i>Подтвердить 18+ и продолжить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Модалка увеличения фото напитка / бутылки -->
+<div class="modal fade" id="drinkPhotoModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold" id="drinkPhotoTitle">Напиток</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="drinkPhotoImg" src="" alt="Напиток" class="img-fluid rounded-3" style="max-height:360px;object-fit:contain;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Баннер согласия на Cookies (DSGVO / регламент) -->
+<div id="cookieConsentBanner" class="position-fixed bottom-0 start-0 end-0 bg-dark text-white border-top border-warning p-3 shadow-lg" style="z-index:1085;display:none;">
+  <div class="container d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+    <div class="small">
+      <strong>Cookies & Datenschutz:</strong> Мы используем технические настройки работы сайта и (при вашем согласии) аналитику/удобства. Персональные документы для 18+ не сохраняются.
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+      <button type="button" class="btn btn-outline-light btn-sm" onclick="setCookieConsent('essential')">Только необходимые</button>
+      <button type="button" class="btn btn-warning btn-sm text-dark fw-bold" onclick="setCookieConsent('all')">Принять все</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+(function() {
+  const lang = "{{ current_lang or 'de' }}";
+  const dict = {
+    de: {
+      barBadge: "Nachbar-Bar • Gemeinsame Plattform",
+      barTitle: "Nachbarbar — Yamas Lounge &amp; Bar",
+      barSub: "Direkt neben der Taverna • Cocktails, griechische Drinks &amp; Bar-Meze im selben Warenkorb (Abholung -10%)",
+      ageUnverified: "18+ nicht bestätigt (Demo)",
+      ageVerified: "18+ bestätigt (ohne Datenspeicherung)",
+      btnAge: "18+ Prüfung / Ausweis",
+      btnTaverna: "Taverna-Bereich",
+      btnCall: "Lokal anrufen",
+      callModalTitle: "Anruf bei Taverna Yamas &amp; Bar",
+      fAll: "Alle Positionen",
+      fCocktails: "Cocktails &amp; Spirituosen (18+)",
+      fBeerWine: "Bier &amp; Wein (18+)",
+      fMezeNa: "Bar-Meze &amp; Alkoholfrei",
+      photoHint: "Drink-Foto (zum Vergrößern klicken)",
+      addBtn: "In den Warenkorb",
+      desc: {
+        "Ouzo Spritz & Citrus": "Anis-Aperitif, frische Zitrone, Minze &amp; Eis • ~8 Min.",
+        "Aegean Negroni": "Mediterraner Gin, roter Wermut, Orangenzeste • ~8 Min.",
+        "Metaxa 12* Sour": "Griechischer Weinbrand Metaxa 12*, Zitronensaft, Bitter • ~7 Min.",
+        "Santorini Sunset Spritz": "Prickelnd, Pfirsich, Orange &amp; Basilikum • ~7 Min.",
+        "Mythos & Draft Beer": "Gekühltes Fass- / griechisches Bier aus der Nachbarbar • ~5 Min.",
+        "Assyrtiko Santorini (Glass)": "Trockener griechischer Weißwein mit mineralischer Note • ~5 Min.",
+        "Bar Meze Platter": "Kalamata-Oliven, Feta mit Oregano, Pita &amp; Tzatziki zur Bar • ~12 Min.",
+        "Virgin Aegean Tonic": "Erfrischender alkoholfreier Mix mit Gurke, Limette &amp; Rosmarin • ~6 Min."
+      }
+    },
+    ru: {
+      barBadge: "{{ 'Nachbar-Bar • Единая платформа' if current_lang == 'ru' else ('Neighbor Bar • Unified Platform' if current_lang == 'en' else 'Nachbar-Bar • Gemeinsame Plattform') }}",
+      barTitle: "Nachbarbar — Yamas Lounge &amp; Bar",
+      barSub: "{{ 'Рядом с таверной • Коктейли, греческие напитки и барные закуски в той же корзине (самовывоз -10%)' if current_lang == 'ru' else ('Next to the taverna • Cocktails, Greek drinks & bar meze in the same cart (pickup -10%)' if current_lang == 'en' else 'Direkt neben der Taverna • Cocktails, griechische Drinks & Bar-Meze im selben Warenkorb (Abholung -10%)') }}",
+      ageUnverified: "18+ nicht bestätigt (Demo)",
+      ageVerified: "18+ отмечено (без хранения данных)",
+      btnAge: "{{ 'Проверка 18+ / Документ' if current_lang == 'ru' else ('18+ Check / ID' if current_lang == 'en' else '18+ Prüfung / Ausweis') }}",
+      btnTaverna: "{{ 'Зал Таверны' if current_lang == 'ru' else ('Taverna Hall' if current_lang == 'en' else 'Taverna-Bereich') }}",
+      btnCall: "Lokal anrufen",
+      callModalTitle: "Anruf bei Taverna Yamas &amp; Bar",
+      fAll: "{{ 'Все позиции' if current_lang == 'ru' else ('All items' if current_lang == 'en' else 'Alle') }}",
+      fCocktails: "{{ 'Коктейли &amp; Спиртное (18+)' if current_lang == 'ru' else ('Cocktails &amp; Spirits (18+)' if current_lang == 'en' else 'Cocktails &amp; Spirituosen (18+)') }}",
+      fBeerWine: "{{ 'Пиво &amp; Вино (18+)' if current_lang == 'ru' else ('Beer &amp; Wine (18+)' if current_lang == 'en' else 'Bier &amp; Wein (18+)') }}",
+      fMezeNa: "{{ 'Барное мезе &amp; Б/А' if current_lang == 'ru' else ('Bar Meze &amp; Non-Alc' if current_lang == 'en' else 'Bar-Meze &amp; Alkoholfrei') }}",
+      photoHint: "Drink-Foto (zum Vergrößern anklicken)",
+      addBtn: "{{ 'В заказ' if current_lang == 'ru' else ('Add to order' if current_lang == 'en' else 'In den Warenkorb') }}",
+      desc: {
+        "Ouzo Spritz & Citrus": "{{ 'Анисовый аперитив, свежий лимон, мята и лёд • ~8 мин' if current_lang == 'ru' else ('Anise aperitif, fresh lemon, mint &amp; ice • ~8 min' if current_lang == 'en' else 'Anis-Aperitif, frische Zitrone, Minze &amp; Eis • ~8 Min.') }}",
+        "Aegean Negroni": "{{ 'Средиземноморский джин, красный вермут, апельсиновая цедра • ~8 мин' if current_lang == 'ru' else ('Mediterranean gin, sweet vermouth, orange peel • ~8 min' if current_lang == 'en' else 'Mediterraner Gin, roter Wermut, Orangenzeste • ~8 Min.') }}",
+        "Metaxa 12* Sour": "{{ 'Греческий бренди Metaxa 12*, лимонный фреш, биттер • ~7 мин' if current_lang == 'ru' else ('Greek brandy Metaxa 12*, fresh lemon, bitters • ~7 min' if current_lang == 'en' else 'Griechischer Brandy Metaxa 12*, Zitronensaft, Bitters • ~7 Min.') }}",
+        "Santorini Sunset Spritz": "{{ 'Игристое, персик, апельсин и базилик • ~7 мин' if current_lang == 'ru' else ('Sparkling wine, peach, orange &amp; basil • ~7 min' if current_lang == 'en' else 'Schaumwein, Pfirsich, Orange &amp; Basilikum • ~7 Min.') }}",
+        "Mythos & Draft Beer": "{{ 'Охлаждённое разливное / греческое пиво из соседнего бара • ~5 мин' if current_lang == 'ru' else ('Chilled draft / Greek beer from the neighbor bar • ~5 min' if current_lang == 'en' else 'Gekühltes Fass- / griechisches Bier aus der Nachbarbar • ~5 Min.') }}",
+        "Assyrtiko Santorini (Glass)": "{{ 'Сухое белое греческое вино с минеральным послевкусием • ~5 мин' if current_lang == 'ru' else ('Dry Greek white wine with mineral finish • ~5 min' if current_lang == 'en' else 'Trockener griechischer Weißwein mit mineralischem Abgang • ~5 Min.') }}",
+        "Bar Meze Platter": "{{ 'Оливки Каламата, фета с орегано, пита и тцадзики к бару • ~12 мин' if current_lang == 'ru' else ('Kalamata olives, oregano feta, pita &amp; tzatziki for the bar • ~12 min' if current_lang == 'en' else 'Kalamata-Oliven, Feta mit Oregano, Pita &amp; Tzatziki zur Bar • ~12 Min.') }}",
+        "Virgin Aegean Tonic": "{{ 'Освежающий безалкогольный микс с огурцом, лаймом и розмарином • ~6 мин' if current_lang == 'ru' else ('Refreshing non-alcoholic mix with cucumber, lime &amp; rosemary • ~6 min' if current_lang == 'en' else 'Erfrischender alkoholfreier Mix mit Gurke, Limette &amp; Rosmarin • ~6 Min.') }}"
+      }
+    },
+    en: {
+      barBadge: "Neighbor Bar • Unified Platform",
+      barTitle: "Neighbor Bar — Yamas Lounge &amp; Bar",
+      barSub: "Right next to the taverna • Cocktails, Greek drinks &amp; bar meze in the same cart (pickup -10%)",
+      ageUnverified: "18+ not verified (Demo)",
+      ageVerified: "18+ verified (no personal data stored)",
+      btnAge: "18+ Check / ID",
+      btnTaverna: "Taverna Hall",
+      btnCall: "Call Venue",
+      callModalTitle: "Call Taverna Yamas &amp; Bar",
+      fAll: "All Items",
+      fCocktails: "Cocktails &amp; Spirits (18+)",
+      fBeerWine: "Beer &amp; Wine (18+)",
+      fMezeNa: "Bar Meze &amp; Non-Alcoholic",
+      photoHint: "Drink photo (click to enlarge)",
+      addBtn: "Add to Order",
+      desc: {
+        "Ouzo Spritz & Citrus": "Anise aperitif, fresh lemon, mint &amp; ice • ~8 min",
+        "Aegean Negroni": "Mediterranean gin, sweet vermouth, orange peel • ~8 min",
+        "Metaxa 12* Sour": "Greek brandy Metaxa 12*, fresh lemon, bitters • ~7 min",
+        "Santorini Sunset Spritz": "Sparkling, peach, orange &amp; basil • ~7 min",
+        "Mythos & Draft Beer": "Chilled draft / Greek beer from the neighbor bar • ~5 min",
+        "Assyrtiko Santorini (Glass)": "Dry Greek white wine with mineral finish • ~5 min",
+        "Bar Meze Platter": "Kalamata olives, oregano feta, pita &amp; tzatziki for the bar • ~12 min",
+        "Virgin Aegean Tonic": "Refreshing non-alcoholic mix with cucumber, lime &amp; rosemary • ~6 min"
+      }
+    }
+  };
+  const cfg = dict[lang] || dict.de;
+  document.addEventListener("DOMContentLoaded", function() {
+    const sec = document.getElementById("neighborBarSection");
+    if (!sec) return;
+    const badge = sec.querySelector(".badge.bg-warning");
+    if (badge) badge.innerHTML = `<i class="fas fa-martini-glass-citrus me-1"></i>${cfg.barBadge}`;
+    const h3 = sec.querySelector("h3");
+    if (h3) h3.innerHTML = cfg.barTitle;
+    const sub = sec.querySelector("h3 + p");
+    if (sub) sub.innerHTML = cfg.barSub;
+    const ageB = document.getElementById("ageStatusBadge");
+    if (ageB) ageB.innerHTML = `<i class="fas fa-id-card me-1"></i>${cfg.ageUnverified}`;
+    const ageBtn = sec.querySelector('button[onclick*="openAgeVerifyModal"]');
+    if (ageBtn) ageBtn.innerHTML = `<i class="fas fa-user-check me-1"></i>${cfg.btnAge}`;
+    const tavBtn = sec.querySelector('button[onclick*="switchPlatformZone(\'taverna\')"]');
+    if (tavBtn) tavBtn.innerHTML = `<i class="fas fa-utensils me-1"></i>${cfg.btnTaverna}`;
+    const callBtn = sec.querySelector('button[data-bs-target="#callVenueModal"]');
+    if (callBtn) callBtn.innerHTML = `<i class="fas fa-phone-volume me-1"></i>${cfg.btnCall}`;
+    document.querySelectorAll("#callVenueModal .modal-title").forEach(el => { if (cfg.callModalTitle) el.innerHTML = `<i class="fas fa-phone-volume text-success me-2"></i>${cfg.callModalTitle}`; });
+    const filterBtns = sec.querySelectorAll("#barFilterButtons button");
+    if (filterBtns[0]) filterBtns[0].innerHTML = cfg.fAll;
+    if (filterBtns[1]) filterBtns[1].innerHTML = cfg.fCocktails;
+    if (filterBtns[2]) filterBtns[2].innerHTML = cfg.fBeerWine;
+    if (filterBtns[3]) filterBtns[3].innerHTML = cfg.fMezeNa;
+    sec.querySelectorAll(".bar-item-card").forEach(card => {
+      const titleEl = card.querySelector("h6");
+      const name = titleEl ? titleEl.textContent.trim() : "";
+      const pEl = card.querySelector("p.small");
+      if (pEl && cfg.desc[name]) pEl.innerHTML = cfg.desc[name];
+      const hintEl = card.querySelector("span.small.text-muted");
+      if (hintEl) hintEl.innerHTML = cfg.photoHint;
+      const addBtn = card.querySelector('button[onclick*="addBarItemToCart"]');
+      if (addBtn) addBtn.innerHTML = `<i class="fas fa-plus me-1"></i>${cfg.addBtn}`;
+    });
+  });
+})();
+</script>
+
+
+<script>
+(function() {
+  function applyOutOfStockList(outList) {
+    const listArr = Array.isArray(outList) ? outList : [];
+    const outLower = listArr
+      .map(x => String(x || '').trim().toLowerCase())
+      .filter(Boolean);
+    window.__tyBotUnavailableSet = new Set(outLower);
+    window.__tyOutOfStockNames = window.__tyBotUnavailableSet;
+
+    const cards = document.querySelectorAll('.menu-item-card, .bar-item-card, [data-menu-item], .card');
+    cards.forEach(card => {
+      const titleEl = card.querySelector('h5, h6, .card-title, .item-name');
+      const btnEl = card.querySelector('button[onclick*="addToCart"], button[onclick*="addBarItemToCart"], .btn-add-cart');
+      if (!titleEl || !btnEl) return;
+
+      const titleText = (titleEl.textContent || '').trim().toLowerCase();
+      const isOut = outLower.some(o => titleText === o || (o.length >= 3 && titleText.includes(o)));
+
+      let badge = card.querySelector('.ty-out-badge');
+      if (isOut) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'badge bg-danger ty-out-badge ms-1';
+          badge.textContent = 'Ausverkauft';
+          titleEl.appendChild(badge);
+        }
+        btnEl.disabled = true;
+        btnEl.classList.add('disabled', 'opacity-50');
+      } else {
+        if (badge) badge.remove();
+        btnEl.disabled = false;
+        btnEl.classList.remove('disabled', 'opacity-50');
+      }
+    });
+  }
+
+  async function refreshAvailability() {
+    try {
+      const res = await fetch('/api/menu/availability', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok) {
+        applyOutOfStockList(data.out_of_stock || []);
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshAvailability();
+    setInterval(refreshAvailability, 30000);
+  });
+})();
+</script>
+
+
+<!-- Модальное окно перехода на платформу партнёра -->
+<div class="modal fade" id="partnerRedirectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 p-3">
+      <div class="modal-header border-0 pb-1">
+        <h5 class="modal-title fw-bold text-dark" id="partnerRedirectTitle">Переход на платформу партнёра</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small text-secondary">
+        <p class="mb-2" id="partnerRedirectText">Оформление заказа через выбранную платформу выполняется на стороне партнёра. Самовывоз со скидкой (-10%) доступен напрямую в корзине зелёной кнопкой.</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-bs-dismiss="modal">Остаться в корзине</button>
+        <a id="partnerRedirectConfirmBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm fw-bold text-white">Перейти на платформу</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+async function openPartnerRedirectModal(ev, url, partnerName) {
+  if (ev) ev.preventDefault();
+  try {
+    const response = await fetch('/api/menu/availability', { cache: 'no-store' });
+    const availability = await response.json().catch(() => ({}));
+    if (!response.ok || availability.ok !== true) throw new Error(availability.error || `HTTP ${response.status}`);
+    if (availability.kitchen_open !== true) {
+      alert(yamasT(
+        'Die Küche nimmt derzeit keine Online-Bestellungen an.',
+        'The kitchen is currently not accepting online orders.',
+        'Кухня сейчас не принимает онлайн-заказы.'
+      ));
+      return false;
+    }
+  } catch (error) {
+    console.warn('Order availability check failed:', error);
+    alert(yamasT(
+      'Die Öffnungszeiten konnten nicht geprüft werden. Bitte versuchen Sie es erneut.',
+      'Opening hours could not be checked. Please try again.',
+      'Не удалось проверить часы работы. Попробуйте ещё раз.'
+    ));
+    return false;
+  }
+  if (!url || url === "#") return false;
+  const titleEl = document.getElementById("partnerRedirectTitle");
+  const textEl = document.getElementById("partnerRedirectText");
+  const linkEl = document.getElementById("partnerRedirectConfirmBtn");
+  if (titleEl) titleEl.textContent = `Переход на ${partnerName}`;
+  if (textEl) textEl.textContent = `Вы выбрали заказ через ${partnerName}. Нажмите «Перейти на ${partnerName}», чтобы открыть платформу в новом окне.`;
+  if (linkEl) {
+    linkEl.href = url;
+    linkEl.textContent = `Перейти на ${partnerName}`;
+  }
+  const modalEl = document.getElementById("partnerRedirectModal");
+  if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+  return false;
+}
+</script>
+
+
+<!-- Стрелка быстрой прокрутки вверх / вниз по центру снизу -->
+<style>
+  .taverna-center-scroll-btn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 1040;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 24, 31, 0.88);
+    color: #ffc107;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+  }
+  .taverna-center-scroll-btn:hover {
+    background: rgba(33, 37, 41, 0.98);
+    transform: translateX(-50%) translateY(-2px);
+  }
+  .taverna-center-scroll-btn i {
+    transition: transform 0.22s ease;
+  }
+  .taverna-center-scroll-btn.is-up i {
+    transform: rotate(180deg);
+  }
+</style>
+<button type="button" id="tavernaCenterScrollBtn" class="taverna-center-scroll-btn" aria-label="Прокрутить вниз или вверх" title="Вниз / Вверх">
+  <i class="fas fa-arrow-down" id="tavernaCenterScrollIcon"></i>
+</button>
+<script>
+(function() {
+  const btn = document.getElementById("tavernaCenterScrollBtn");
+  if (!btn) return;
+
+  let lastY = window.scrollY || document.documentElement.scrollTop || 0;
+  let isAutoScrolling = false;
+  let autoTargetY = 0;
+
+  function setArrowDir(dir) {
+    if (dir === "up") {
+      btn.classList.add("is-up");
+      btn.setAttribute("title", "Наверх");
+      btn.setAttribute("aria-label", "Прокрутить наверх");
+    } else {
+      btn.classList.remove("is-up");
+      btn.setAttribute("title", "Вниз");
+      btn.setAttribute("aria-label", "Прокрутить вниз");
+    }
+  }
+
+  function onScroll() {
+    const doc = document.documentElement;
+    const currY = window.scrollY || doc.scrollTop || 0;
+    const viewportH = window.innerHeight || doc.clientHeight || 0;
+    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+
+    if (isAutoScrolling) {
+      if (Math.abs(currY - autoTargetY) < 12 || currY <= 4 || (currY + viewportH) >= (totalH - 4)) {
+        isAutoScrolling = false;
+        setArrowDir(currY <= 20 ? "down" : "up");
+      }
+      lastY = currY;
+      return;
+    }
+
+    if (currY <= 16) {
+      setArrowDir("down");
+    } else if ((currY + viewportH) >= (totalH - 16)) {
+      setArrowDir("up");
+    } else if (currY < lastY - 2) {
+      setArrowDir("up");
+    } else if (currY > lastY + 2) {
+      setArrowDir("down");
+    }
+    lastY = currY;
+  }
+
+  btn.addEventListener("click", function() {
+    const doc = document.documentElement;
+    const goingUp = btn.classList.contains("is-up");
+    const totalH = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    autoTargetY = goingUp ? 0 : totalH;
+    isAutoScrolling = true;
+    setArrowDir(goingUp ? "down" : "up");
+    window.scrollTo({ top: autoTargetY, behavior: "smooth" });
+  });
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  document.addEventListener("DOMContentLoaded", onScroll);
+  onScroll();
+})();
+</script>
+
+
+<style>
+  .floating-container {
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  @media (max-width: 576px) {
+    .taverna-center-scroll-btn {
+      bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .floating-container {
+      bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+</style>
+
+
+<div class="modal fade" id="waiterCallModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 p-3">
+      <div class="modal-header border-0 pb-1">
+        <h5 class="modal-title fw-bold text-dark"><i class="fas fa-bell text-warning me-2"></i>Вызов официанта</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="waiterCallForm" onsubmit="submitWaiterCall(event)">
+        <div class="modal-body small">
+          <div class="mb-2">
+            <label for="waiterTableInput" class="form-label fw-bold text-dark">Номер столика (обязательно) *</label>
+            <input type="number" min="1" max="10" step="1" required class="form-control form-control-sm" id="waiterTableInput" placeholder="Например: 3">
+          </div>
+          <div class="mb-2">
+            <label for="waiterZoneSelect" class="form-label fw-bold text-dark">Зона</label>
+            <select class="form-select form-select-sm" id="waiterZoneSelect">
+              <option value="indoor">Зал (Indoor)</option>
+              <option value="terrace">Терраса (Terrace)</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="waiterNoteInput" class="form-label fw-bold text-dark">Пожелание (необязательно)</label>
+            <input type="text" maxlength="120" class="form-control form-control-sm" id="waiterNoteInput" placeholder="Счёт, напитки, помощь...">
+          </div>
+          <div id="waiterCallStatus" class="small mt-2"></div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-bs-dismiss="modal">Закрыть</button>
+          <button type="submit" id="waiterCallSubmitBtn" class="btn btn-warning btn-sm fw-bold text-dark">Позвать официанта</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+function openWaiterCallModal() {
+  const statusEl = document.getElementById("waiterCallStatus");
+  if (statusEl) { statusEl.textContent = ""; statusEl.className = "small mt-2"; }
+  const modalEl = document.getElementById("waiterCallModal");
+  if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+}
+async function submitWaiterCall(ev) {
+  ev.preventDefault();
+  const tableEl = document.getElementById("waiterTableInput");
+  const zoneEl = document.getElementById("waiterZoneSelect");
+  const noteEl = document.getElementById("waiterNoteInput");
+  const statusEl = document.getElementById("waiterCallStatus");
+  const btnEl = document.getElementById("waiterCallSubmitBtn");
+  const tableVal = (tableEl && tableEl.value ? tableEl.value.trim() : "");
+  if (!/^[1-9]\d*$/.test(tableVal) || Number(tableVal) > 10) {
+    if (statusEl) { statusEl.textContent = "Укажите целый номер столика от 1 до 10."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+    return;
+  }
+  if (btnEl) btnEl.disabled = true;
+  try {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const headers = { "Content-Type": "application/json" };
+    if (csrfMeta && csrfMeta.content) headers["X-CSRFToken"] = csrfMeta.content;
+    const resp = await fetch("/api/waiter-call", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        table_number: Number(tableVal),
+        zone: zoneEl ? zoneEl.value : "indoor",
+        note: noteEl ? noteEl.value.trim() : ""
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data.ok) {
+      if (statusEl) { statusEl.textContent = data.message || "Официант вызван."; statusEl.className = "small mt-2 text-success fw-bold"; }
+      setTimeout(() => {
+        const modalEl = document.getElementById("waiterCallModal");
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+          window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }
+      }, 900);
+    } else {
+      if (statusEl) { statusEl.textContent = data.error || "Ошибка отправки вызова."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+    }
+  } catch (err) {
+    if (statusEl) { statusEl.textContent = "Сетевая ошибка при вызове официанта."; statusEl.className = "small mt-2 text-danger fw-bold"; }
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+</script>
+
+
+<!-- Кнопка вызова официанта слева внизу -->
+<style>
+  .taverna-left-bell-btn {
+    position: fixed;
+    left: 16px;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    z-index: 1040;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: none;
+    background: #ffc107;
+    color: #212529;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    cursor: pointer;
+  }
+  .floating-container {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  @media (max-width: 576px) {
+    .taverna-left-bell-btn {
+      left: 14px;
+      bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    }
+    .floating-container {
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+</style>
+<button type="button" id="floatingWaiterBellBtn" class="taverna-left-bell-btn" title="Вызвать официанта" aria-label="Вызвать официанта" onclick="openWaiterCallModal()">
+  <i class="fas fa-bell fs-5"></i>
+</button>
+
+</body>
+</html>

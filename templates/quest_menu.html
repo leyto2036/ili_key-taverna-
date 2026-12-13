@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Quest Menu | Taverna Yamas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/quest-menu.css') }}">
+</head>
+<body>
+<main class="quest-shell" data-grid-size="{{ grid_size }}">
+    <header class="quest-header">
+        <a class="quest-back" href="{{ url_for('index') }}" aria-label="Back">←</a>
+        <div>
+            <strong>Quest Menu</strong>
+            <span id="questProgress">1 / 1</span>
+        </div>
+        <a class="quest-cart-link" href="{{ url_for('index') }}#menuSection" aria-label="Open cart and order">🛒 <span id="floatingCartCount">0</span></a>
+        <button id="resetQuest" type="button" aria-label="Reset quest progress">Reset</button>
+    </header>
+
+    <section id="questPages" class="quest-pages" aria-live="polite" tabindex="0">
+        {% for page in pages %}
+        <section class="quest-page {% if loop.first %}is-active{% endif %}" data-page="{{ loop.index0 }}" aria-hidden="{{ 'false' if loop.first else 'true' }}">
+            {% for item in page %}
+            <article class="quest-card" data-quest-id="{{ item.id }}">
+                <div class="quest-photo{% if not item.img %} quest-photo-empty{% endif %}"
+                     style="background-image:url('{{ item.img or url_for('static', filename='images/logo_yamas.png') }}')">
+                    <span class="quest-photo-label">Taverna Yamas</span>
+                </div>
+                <div class="quest-copy">
+                    <span class="quest-price">{{ item.price }}</span>
+                    <h2>{{ item.name }}</h2>
+                    <p class="quest-tease">{{ item.tease }}</p>
+                    <p class="quest-secret">{{ item.desc or '' }}</p>
+                    <div class="quest-order">
+                        <button type="button" class="quest-minus"
+                                onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1, {{ item.id }})"
+                                aria-label="Remove one {{ item.name }}">−</button>
+                        <span class="quest-qty" data-dish-qty="{{ item.name|e }}" data-dish-id="{{ item.id }}">0</span>
+                        <button type="button" class="quest-plus"
+                                data-canonical-name="{{ item.name|e }}"
+                                onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', 1, {{ item.id }})"
+                                aria-label="Add {{ item.name }} to cart">In den Warenkorb</button>
+                        <button type="button" class="quest-minus"
+                                onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1, {{ item.id }})"
+                                aria-label="Remove one {{ item.name }}">Remove</button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+            <div class="quest-page-hint" aria-hidden="true">
+                <span class="quest-page-edge edge-one"></span>
+                <span class="quest-page-edge edge-two"></span>
+                <span class="quest-page-glow"></span>
+                <span class="quest-up-arrow">↑</span>
+                <span class="quest-hint-text">Swipe up</span>
+            </div>
+        </section>
+        {% endfor %}
+    </section>
+
+    <nav class="quest-nav" aria-label="Quest pages">
+        <button id="questPrev" type="button" aria-label="Previous page">←</button>
+        <div id="questDots" class="quest-dots"></div>
+        <button id="questNext" type="button" aria-label="Next page">→</button>
+    </nav>
+</main>
+<span id="floatingCartSum" hidden>0.00 €</span>
+<span id="cartTotalPrice" hidden>0.00 €</span>
+<div id="cartItemsList" hidden></div>
+<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/quest-menu.js') }}" defer></script>
+</body>
+</html>

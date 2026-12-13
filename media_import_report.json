@@ -1,0 +1,319 @@
+{
+  "source": "/mnt/c/Users/lucas/OneDrive/Desktop/Все проекты на таверну/Таверна фото видио",
+  "folders": {
+    "Вид бара": {
+      "found": 3,
+      "copied": 0,
+      "mapped": 0,
+      "section": "spaces/bar_view",
+      "files": []
+    },
+    "Вид с улицы+Тераса": {
+      "found": 5,
+      "copied": 0,
+      "mapped": 0,
+      "section": "spaces/street_terrace",
+      "files": []
+    },
+    "Интерэр бар": {
+      "found": 16,
+      "copied": 0,
+      "mapped": 0,
+      "section": "spaces/bar_interior",
+      "files": []
+    },
+    "Интерэр внутри таверны": {
+      "found": 12,
+      "copied": 0,
+      "mapped": 0,
+      "section": "spaces/taverna_interior",
+      "files": []
+    },
+    "Логотип Таверны": {
+      "found": 2,
+      "copied": 0,
+      "mapped": 0,
+      "section": "logo",
+      "files": []
+    },
+    "Режим роботы бар": {
+      "found": 1,
+      "copied": 0,
+      "mapped": 0,
+      "section": "schedule/bar",
+      "files": []
+    },
+    "Режим роботы таверна+партнеры доставки": {
+      "found": 5,
+      "copied": 4,
+      "mapped": 4,
+      "section": "schedule/taverna_delivery",
+      "files": [
+        "photo-2026-04-26-17-41-28-dfe5df7d.jpg",
+        "photo-2026-04-26-17-41-30-3420f1ad.jpg",
+        "photo-2026-04-26-17-41-32-a6bb2f4f.jpg",
+        "photo-2026-04-27-14-07-54-3-c99219e1.jpg"
+      ]
+    },
+    "Фото блюд которых возможно нет в наличии на усмотрение": {
+      "found": 15,
+      "copied": 15,
+      "mapped": 15,
+      "section": "dishes/maybe_available",
+      "files": [
+        "dish5-a0f2bd0c.webp",
+        "dish6-3d32c549.webp",
+        "dish7-5c81ef88.webp",
+        "eda16-a0f2bd0c.jpg",
+        "eda18-3d32c549.jpg",
+        "eda20-5c81ef88.jpg",
+        "recept-42636-scaled-1240x827-w-e17b49eb.webp",
+        "recept-42636-e17b49eb.webp",
+        "unnamed-10-24835093.jpg",
+        "unnamed-11-7debe9fa.jpg",
+        "unnamed-12-ac8a4a8e.jpg",
+        "unnamed-13-b5b62d07.jpg",
+        "unnamed-14-060c2dcf.jpg",
+        "unnamed-9-b8619aa3.jpg",
+        "unnamed-042d832f.jpg"
+      ]
+    },
+    "фото блюд в наличии": {
+      "found": 15,
+      "copied": 15,
+      "mapped": 15,
+      "section": "dishes/available",
+      "files": [
+        "whatsapp-image-20-04-23-at-19-26-48-9387b247.jpeg",
+        "whatsapp-image-202-04-23-at-19-26-48-c4f1e46a.jpeg",
+        "whatsapp-image-2026-0-23-at-19-26-48-75e7ba1f.jpeg",
+        "whatsapp-image-2026-04-at-19-26-48-697d8267.jpeg",
+        "whatsapp-image-2026-04-2-at-19-26-48-349b1873.jpeg",
+        "whatsapp-image-2026-04-23-at-1-26-48-54d3bf00.jpeg",
+        "whatsapp-image-2026-04-23-at-19-26-4-06a54580.jpeg",
+        "whatsapp-image-2026-04-23-at-19-26-47-bff2cdc7.jpeg",
+        "whatsapp-image-2026-04-23-at-19-26-48-bf358b95.jpeg",
+        "whatsapp-image-2026-04-23-at-19-26-7a64fb76.jpeg",
+        "whatsapp-image-2026-04-23-at-19-6-48-d9e9c937.jpeg",
+        "whatsapp-image-2026-04-23-at-9-26-48-05894afa.jpeg",
+        "whatsapp-image-2026-4-23-at-19-26-48-b924ee61.jpeg",
+        "whatsapp-image-206-04-23-at-19-26-48-31422183.jpeg",
+        "whatsapp-image-26-04-23-at-19-26-48-50afff61.jpeg"
+      ]
+    }
+  },
+  "skipped": [
+    {
+      "path": "Вид бара/_DSC9738.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид бара/_DSC9744.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид бара/_DSC9753.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид с улицы+Тераса/_DSC9747.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид с улицы+Тераса/_DSC9777.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид с улицы+Тераса/_DSC9802.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид с улицы+Тераса/_DSC9805.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Вид с улицы+Тераса/_DSC9811.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9416.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9424.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9434.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9499.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9523.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9529.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9544.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9553.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9572.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9623.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9625.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9645.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9662.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9682.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9697.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр бар/_DSC9769.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9287.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9326.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9369.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9398.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9407.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9410.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9692.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9695.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9757.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9760.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9761.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Интерэр внутри таверны/_DSC9771.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Логотип Таверны/_DSC9815.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Логотип Таверны/_DSC9817.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Режим роботы бар/_DSC9741.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    },
+    {
+      "path": "Режим роботы таверна+партнеры доставки/_DSC9774.ARW",
+      "reason": "unsupported or not browser-ready format",
+      "extension": ".arw"
+    }
+  ],
+  "excluded": [
+    "Фото меню/photo_2026-04-26_17-39-45.jpg",
+    "Фото меню/photo_2026-04-26_17-39-47.jpg",
+    "Фото меню/photo_2026-04-26_17-39-49.jpg",
+    "Фото меню/photo_2026-04-26_17-39-51.jpg",
+    "Фото меню/photo_2026-04-26_17-39-53.jpg",
+    "Фото меню/photo_2026-04-26_17-39-56.jpg",
+    "Фото меню/photo_2026-04-27_14-07-52 (2).jpg",
+    "Фото меню/_DSC9651.ARW",
+    "Фото меню/_DSC9652.ARW",
+    "Фото меню/_DSC9655.ARW"
+  ]
+}

@@ -1,0 +1,322 @@
+[
+  {
+    "section": "bar",
+    "title": "Baransicht — _DSC9738",
+    "source_folder": "Вид бара",
+    "source_file": "_DSC9738.ARW",
+    "description": "Platzhalter für das Original aus „Вид бара“. Nach der Konvertierung als JPG unter static/images/venue/bar/_DSC9738.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar/_DSC9738.jpg"
+  },
+  {
+    "section": "bar",
+    "title": "Baransicht — _DSC9744",
+    "source_folder": "Вид бара",
+    "source_file": "_DSC9744.ARW",
+    "description": "Platzhalter für das Original aus „Вид бара“. Nach der Konvertierung als JPG unter static/images/venue/bar/_DSC9744.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar/_DSC9744.jpg"
+  },
+  {
+    "section": "bar",
+    "title": "Baransicht — _DSC9753",
+    "source_folder": "Вид бара",
+    "source_file": "_DSC9753.ARW",
+    "description": "Platzhalter für das Original aus „Вид бара“. Nach der Konvertierung als JPG unter static/images/venue/bar/_DSC9753.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar/_DSC9753.jpg"
+  },
+  {
+    "section": "terrace-facade",
+    "title": "Terrasse und Außenansicht — _DSC9747",
+    "source_folder": "Вид с улицы+Тераса",
+    "source_file": "_DSC9747.ARW",
+    "description": "Platzhalter für das Original aus „Вид с улицы+Тераса“. Nach der Konvertierung als JPG unter static/images/venue/terrace-facade/_DSC9747.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/terrace-facade/_DSC9747.jpg"
+  },
+  {
+    "section": "terrace-facade",
+    "title": "Terrasse und Außenansicht — _DSC9777",
+    "source_folder": "Вид с улицы+Тераса",
+    "source_file": "_DSC9777.ARW",
+    "description": "Platzhalter für das Original aus „Вид с улицы+Тераса“. Nach der Konvertierung als JPG unter static/images/venue/terrace-facade/_DSC9777.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/terrace-facade/_DSC9777.jpg"
+  },
+  {
+    "section": "terrace-facade",
+    "title": "Terrasse und Außenansicht — _DSC9802",
+    "source_folder": "Вид с улицы+Тераса",
+    "source_file": "_DSC9802.ARW",
+    "description": "Platzhalter für das Original aus „Вид с улицы+Тераса“. Nach der Konvertierung als JPG unter static/images/venue/terrace-facade/_DSC9802.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/terrace-facade/_DSC9802.jpg"
+  },
+  {
+    "section": "terrace-facade",
+    "title": "Terrasse und Außenansicht — _DSC9805",
+    "source_folder": "Вид с улицы+Тераса",
+    "source_file": "_DSC9805.ARW",
+    "description": "Platzhalter für das Original aus „Вид с улицы+Тераса“. Nach der Konvertierung als JPG unter static/images/venue/terrace-facade/_DSC9805.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/terrace-facade/_DSC9805.jpg"
+  },
+  {
+    "section": "terrace-facade",
+    "title": "Terrasse und Außenansicht — _DSC9811",
+    "source_folder": "Вид с улицы+Тераса",
+    "source_file": "_DSC9811.ARW",
+    "description": "Platzhalter für das Original aus „Вид с улицы+Тераса“. Nach der Konvertierung als JPG unter static/images/venue/terrace-facade/_DSC9811.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/terrace-facade/_DSC9811.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9416",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9416.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9416.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9416.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9424",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9424.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9424.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9424.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9434",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9434.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9434.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9434.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9499",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9499.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9499.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9499.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9523",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9523.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9523.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9523.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9529",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9529.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9529.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9529.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9544",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9544.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9544.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9544.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9553",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9553.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9553.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9553.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9572",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9572.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9572.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9572.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9623",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9623.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9623.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9623.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9625",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9625.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9625.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9625.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9645",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9645.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9645.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9645.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9662",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9662.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9662.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9662.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9682",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9682.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9682.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9682.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9697",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9697.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9697.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9697.jpg"
+  },
+  {
+    "section": "bar-interior",
+    "title": "Innenraum der Bar — _DSC9769",
+    "source_folder": "Интерэр бар",
+    "source_file": "_DSC9769.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр бар“. Nach der Konvertierung als JPG unter static/images/venue/bar-interior/_DSC9769.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/bar-interior/_DSC9769.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9287",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9287.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9287.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9287.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9326",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9326.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9326.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9326.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9369",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9369.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9369.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9369.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9398",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9398.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9398.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9398.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9407",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9407.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9407.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9407.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9410",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9410.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9410.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9410.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9692",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9692.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9692.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9692.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9695",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9695.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9695.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9695.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9757",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9757.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9757.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9757.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9760",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9760.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9760.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9760.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9761",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9761.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9761.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9761.jpg"
+  },
+  {
+    "section": "interior",
+    "title": "Innenraum der Taverna — _DSC9771",
+    "source_folder": "Интерэр внутри таверны",
+    "source_file": "_DSC9771.ARW",
+    "description": "Platzhalter für das Original aus „Интерэр внутри таверны“. Nach der Konvertierung als JPG unter static/images/venue/interior/_DSC9771.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/interior/_DSC9771.jpg"
+  },
+  {
+    "section": "logo",
+    "title": "Logo und Beschilderung — _DSC9815",
+    "source_folder": "Логотип Таверны",
+    "source_file": "_DSC9815.ARW",
+    "description": "Platzhalter für das Original aus „Логотип Таверны“. Nach der Konvertierung als JPG unter static/images/venue/signage/_DSC9815.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/signage/_DSC9815.jpg"
+  },
+  {
+    "section": "logo",
+    "title": "Logo und Beschilderung — _DSC9817",
+    "source_folder": "Логотип Таверны",
+    "source_file": "_DSC9817.ARW",
+    "description": "Platzhalter für das Original aus „Логотип Таверны“. Nach der Konvertierung als JPG unter static/images/venue/signage/_DSC9817.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/venue/signage/_DSC9817.jpg"
+  },
+  {
+    "section": "opening-hours",
+    "title": "Öffnungszeiten der Bar — _DSC9741",
+    "source_folder": "Режим роботы бар",
+    "source_file": "_DSC9741.ARW",
+    "description": "Platzhalter für das Original aus „Режим роботы бар“. Nach der Konvertierung als JPG unter static/images/opening-hours/bar/_DSC9741.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/opening-hours/bar/_DSC9741.jpg"
+  },
+  {
+    "section": "opening-hours",
+    "title": "Öffnungszeiten der Taverna und Lieferpartner — _DSC9774",
+    "source_folder": "Режим роботы таверна+партнеры доставки",
+    "source_file": "_DSC9774.ARW",
+    "description": "Platzhalter für das Original aus „Режим роботы таверна+партнеры доставки“. Nach der Konvertierung als JPG unter static/images/opening-hours/taverna-delivery/_DSC9774.jpg speichern; danach wird das Vorschaubild hier automatisch angezeigt.",
+    "target": "images/opening-hours/taverna-delivery/_DSC9774.jpg"
+  }
+]

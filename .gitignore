@@ -1,0 +1,20 @@
+venv/
+.venv/
+.backup_card_ui/
+.backup_route_summary/
+.backup_update/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.backup_logo_yamas/
+
+# Логи, временные бэкапы и локальные секреты
+.env
+*.log
+*.bak*
+instance/*.log
+instance/out_of_stock.json
+.backup_*
+.env.bot

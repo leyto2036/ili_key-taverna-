@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="{{ lang or 'de' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ venue_name }} — {{ venue_address }}</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light text-dark">
+<div class="sticky-top bg-dark text-white border-bottom border-secondary shadow-sm py-2 px-3" id="stickyTopHeader" style="z-index: 1030;">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('index') }}" class="navbar-brand fw-bold text-warning m-0 px-2 py-1 rounded-3 border border-warning-subtle d-inline-flex align-items-center" style="font-size: 1.25rem; letter-spacing: 0.4px;">
+                <i class="fas fa-utensils me-2"></i><span>{{ venue_name }}</span>
+            </a>
+            <button type="button" class="btn btn-sm btn-light rounded-circle p-1 d-inline-flex align-items-center justify-content-center shadow-sm"
+                    style="width: 34px; height: 34px;"
+                    data-bs-toggle="modal" data-bs-target="#mapModal"
+                    title="{{ venue_address }}">
+                <span style="color:#d91e18; font-size:1.1rem; line-height:1;"><i class="fas fa-map-marker-alt"></i></span>
+            </button>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2" id="topOrderBar">
+            <a href="{{ links.lieferando }}" target="_blank" rel="noopener noreferrer" class="btn fw-bold text-white px-4 py-2 rounded-3 shadow-sm" style="background:#ff8000; font-size: 1rem;">
+                <i class="fas fa-motorcycle me-2"></i>Lieferando
+            </a>
+            <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn fw-bold text-white px-4 py-2 rounded-3 shadow-sm" style="background:#00c2e8; font-size: 1rem;">
+                <i class="fas fa-bolt me-2"></i>Wolt
+            </a>
+            <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn fw-bold text-white px-4 py-2 rounded-3 border border-light bg-secondary shadow-sm" style="font-size: 1rem;">
+                <i class="fas fa-car me-2"></i>Uber Eats
+            </a>
+            <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm" style="font-size: 1rem;" onclick="goToMenuForPickup(event)">
+                <i class="fas fa-walking me-2"></i>{{ t.pickup_title }}
+            </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('set_language', lang='de') }}" class="btn btn-sm {{ 'btn-warning text-dark fw-bold' if lang == 'de' else 'btn-outline-light' }} py-1 px-2">DE</a>
+            <a href="{{ url_for('set_language', lang='en') }}" class="btn btn-sm {{ 'btn-warning text-dark fw-bold' if lang == 'en' else 'btn-outline-light' }} py-1 px-2">EN</a>
+            <a href="{{ url_for('set_language', lang='ru') }}" class="btn btn-sm {{ 'btn-warning text-dark fw-bold' if lang == 'ru' else 'btn-outline-light' }} py-1 px-2">RU</a>
+            <a href="/about" class="btn btn-sm btn-outline-info fw-bold px-3 py-1">
+                <i class="fas fa-store me-1"></i>Taverna Yamas München
+            </a>
+            <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<main class="container my-4">
+        <div class="bg-white rounded-4 shadow-sm p-3 p-md-4 mb-4 border">
+            <h2 class="fw-bold mb-1">{{ venue_address }}</h2>
+            <p class="text-muted mb-3">{{ t.about_text }}</p>
+            <div class="ratio ratio-16x9 rounded-4 overflow-hidden border">
+                <iframe
+                    src="{{ links.maps_embed }}"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    title="{{ venue_name }} map">
+                </iframe>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-4 shadow-sm p-3 p-md-4 border">
+            <h3 class="fw-bold mb-2"><i class="fas fa-video text-warning me-2"></i>{{ 'Как добраться / Anfahrt' if lang == 'ru' else ('Directions / Anfahrt' if lang == 'en' else 'Anfahrt') }}</h3>
+            <p class="text-muted small mb-3">{{ 'Видео-маршрут до ' ~ venue_name ~ ' (' ~ venue_address ~ ').' if lang == 'ru' else ('Route video to ' ~ venue_name ~ ' (' ~ venue_address ~ ').' if lang == 'en' else 'Routenvideo zur ' ~ venue_name ~ ' (' ~ venue_address ~ ').') }}</p>
+            <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark border position-relative">
+                <video id="mapAnfahrtVideo" muted autoplay loop playsinline controls preload="metadata" class="w-100 h-100"
+                       style="object-fit: cover;"
+                       onerror="this.classList.add('d-none'); document.getElementById('mapAnfahrtFallback')?.classList.remove('d-none');">
+                    <source src="{{ url_for('static', filename='videos/anfahrt.mp4') }}" type="video/mp4">
+                </video>
+                <div id="mapAnfahrtFallback" class="d-none d-flex align-items-center justify-content-center h-100 text-light p-3 text-center small">
+                    {{ 'Видео-маршрут будет показан автоматически после добавления файла' if lang == 'ru' else ('Route video will appear automatically after adding' if lang == 'en' else 'Das Routenvideo erscheint automatisch, sobald die Datei') }} <code>static/videos/anfahrt.mp4</code>.
+                </div>
+            </div>
+        </div>
+    </main>
+
+<div class="modal fade" id="mapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 p-3 p-md-4">
+            <div class="modal-header border-0 pb-2">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-map-marker-alt text-danger me-2"></i>{{ venue_address }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <div class="ratio ratio-16x9 rounded-4 overflow-hidden border mb-3">
+                    <iframe
+                        src="{{ links.maps_embed }}"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        title="{{ venue_name }} map">
+                    </iframe>
+                </div>
+                <h6 class="fw-bold mb-2"><i class="fas fa-video text-warning me-2"></i>{{ 'Как добраться / Anfahrt' if lang == 'ru' else ('Directions / Anfahrt' if lang == 'en' else 'Anfahrt') }}</h6>
+                <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark border">
+                    <video controls preload="metadata" class="w-100 h-100">
+                        <source src="{{ url_for('static', filename='videos/anfahrt.mp4') }}" type="video/mp4">
+                        {{ 'Видео-маршрут: положите файл в' if lang == 'ru' else ('Route video: place file at' if lang == 'en' else 'Routenvideo: Datei ablegen unter') }} 
+                    </video>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

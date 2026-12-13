@@ -1,0 +1,342 @@
+[
+  {
+    "original": "Режим роботы таверна+партнеры доставки/photo_2026-04-26_17-41-28.jpg",
+    "source_folder": "Режим роботы таверна+партнеры доставки",
+    "section": "schedule/taverna_delivery",
+    "kind": "image",
+    "size": 123132,
+    "sha256": "dfe5df7decb07b9023b4399da599580da9ce57fc1d8d674f33fa3fe23e0a2ab0",
+    "target": "static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-28-dfe5df7d.jpg",
+    "url": "/static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-28-dfe5df7d.jpg"
+  },
+  {
+    "original": "Режим роботы таверна+партнеры доставки/photo_2026-04-26_17-41-30.jpg",
+    "source_folder": "Режим роботы таверна+партнеры доставки",
+    "section": "schedule/taverna_delivery",
+    "kind": "image",
+    "size": 92471,
+    "sha256": "3420f1adebf82f72061f5fdf472657f0945437ec724773d112cf74f11d275a0c",
+    "target": "static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-30-3420f1ad.jpg",
+    "url": "/static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-30-3420f1ad.jpg"
+  },
+  {
+    "original": "Режим роботы таверна+партнеры доставки/photo_2026-04-26_17-41-32.jpg",
+    "source_folder": "Режим роботы таверна+партнеры доставки",
+    "section": "schedule/taverna_delivery",
+    "kind": "image",
+    "size": 91980,
+    "sha256": "a6bb2f4ff4ddf491df3ca79ba79cd1728bdb3fdd8ac48557408c08d8199eeb20",
+    "target": "static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-32-a6bb2f4f.jpg",
+    "url": "/static/media/schedule/taverna_delivery/photo-2026-04-26-17-41-32-a6bb2f4f.jpg"
+  },
+  {
+    "original": "Режим роботы таверна+партнеры доставки/photo_2026-04-27_14-07-54 (3).jpg",
+    "source_folder": "Режим роботы таверна+партнеры доставки",
+    "section": "schedule/taverna_delivery",
+    "kind": "image",
+    "size": 122043,
+    "sha256": "c99219e1b56240d01abb732343fa5e672c5b4a0b777436479401da2eafaef0ac",
+    "target": "static/media/schedule/taverna_delivery/photo-2026-04-27-14-07-54-3-c99219e1.jpg",
+    "url": "/static/media/schedule/taverna_delivery/photo-2026-04-27-14-07-54-3-c99219e1.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/dish5.webp",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 103305,
+    "sha256": "a0f2bd0c128079a8202da72d6e87751494468bd67557319fe147c6cd9fc6b2a5",
+    "target": "static/media/dishes/maybe_available/dish5-a0f2bd0c.webp",
+    "url": "/static/media/dishes/maybe_available/dish5-a0f2bd0c.webp"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/dish6.webp",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 104072,
+    "sha256": "3d32c5493be9a72049717d3665b77fd848219c1b6817bfcbcea2df0adec36af2",
+    "target": "static/media/dishes/maybe_available/dish6-3d32c549.webp",
+    "url": "/static/media/dishes/maybe_available/dish6-3d32c549.webp"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/dish7.webp",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 102190,
+    "sha256": "5c81ef88d3089dfec3382c358274811bc3113c099fe9a2f8986b6bc0964ebca2",
+    "target": "static/media/dishes/maybe_available/dish7-5c81ef88.webp",
+    "url": "/static/media/dishes/maybe_available/dish7-5c81ef88.webp"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/eda16.jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 103305,
+    "sha256": "a0f2bd0c128079a8202da72d6e87751494468bd67557319fe147c6cd9fc6b2a5",
+    "target": "static/media/dishes/maybe_available/eda16-a0f2bd0c.jpg",
+    "url": "/static/media/dishes/maybe_available/eda16-a0f2bd0c.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/eda18.jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 104072,
+    "sha256": "3d32c5493be9a72049717d3665b77fd848219c1b6817bfcbcea2df0adec36af2",
+    "target": "static/media/dishes/maybe_available/eda18-3d32c549.jpg",
+    "url": "/static/media/dishes/maybe_available/eda18-3d32c549.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/eda20.jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 102190,
+    "sha256": "5c81ef88d3089dfec3382c358274811bc3113c099fe9a2f8986b6bc0964ebca2",
+    "target": "static/media/dishes/maybe_available/eda20-5c81ef88.jpg",
+    "url": "/static/media/dishes/maybe_available/eda20-5c81ef88.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/recept-42636-scaled-1240x827_w.webp",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 133456,
+    "sha256": "e17b49eb0b185c8b4c75440205a793c5e0cf1cb6cd2580f2396bcfe12fc4fb2d",
+    "target": "static/media/dishes/maybe_available/recept-42636-scaled-1240x827-w-e17b49eb.webp",
+    "url": "/static/media/dishes/maybe_available/recept-42636-scaled-1240x827-w-e17b49eb.webp"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/recept-42636.webp",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 133456,
+    "sha256": "e17b49eb0b185c8b4c75440205a793c5e0cf1cb6cd2580f2396bcfe12fc4fb2d",
+    "target": "static/media/dishes/maybe_available/recept-42636-e17b49eb.webp",
+    "url": "/static/media/dishes/maybe_available/recept-42636-e17b49eb.webp"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (10).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 33180,
+    "sha256": "248350931dd92fd7dc8a4f5c00341ab38e30811f89624ab6b735627f62688a71",
+    "target": "static/media/dishes/maybe_available/unnamed-10-24835093.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-10-24835093.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (11).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 31876,
+    "sha256": "7debe9fab0e132775eb44bfb00fd8d33c43cba9e3fd389f50a3c5071b6a953d7",
+    "target": "static/media/dishes/maybe_available/unnamed-11-7debe9fa.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-11-7debe9fa.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (12).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 24535,
+    "sha256": "ac8a4a8ed74ff4cccdc8550e37865ef496c89481b0db4108cd8c731dc0f5c9fd",
+    "target": "static/media/dishes/maybe_available/unnamed-12-ac8a4a8e.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-12-ac8a4a8e.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (13).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 31469,
+    "sha256": "b5b62d07f343d38979187a127febff36bce9f2f16bafe733f15c79e439443060",
+    "target": "static/media/dishes/maybe_available/unnamed-13-b5b62d07.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-13-b5b62d07.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (14).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 39108,
+    "sha256": "060c2dcf3f1e88321f50ad35944967b8950e4c731a2259a2f491f6455e694563",
+    "target": "static/media/dishes/maybe_available/unnamed-14-060c2dcf.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-14-060c2dcf.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed (9).jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 26112,
+    "sha256": "b8619aa358e581dc4b930d329346eb79ec16b3af347efc9c73f7f5e0e7dbc268",
+    "target": "static/media/dishes/maybe_available/unnamed-9-b8619aa3.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-9-b8619aa3.jpg"
+  },
+  {
+    "original": "Фото блюд которых возможно нет в наличии на усмотрение/unnamed.jpg",
+    "source_folder": "Фото блюд которых возможно нет в наличии на усмотрение",
+    "section": "dishes/maybe_available",
+    "kind": "image",
+    "size": 39649,
+    "sha256": "042d832fdbeb2254a425b6a836b75f19155ebc0fa98fbc98a8a5cb80c759fe90",
+    "target": "static/media/dishes/maybe_available/unnamed-042d832f.jpg",
+    "url": "/static/media/dishes/maybe_available/unnamed-042d832f.jpg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 20-04-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 176121,
+    "sha256": "9387b247f7afb97c02e4cd25dd2321ea6f08a09ec62a4771e2d938414c09b939",
+    "target": "static/media/dishes/available/whatsapp-image-20-04-23-at-19-26-48-9387b247.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-20-04-23-at-19-26-48-9387b247.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 202-04-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 146218,
+    "sha256": "c4f1e46a236eef8bda4c6041c51da10c1df2250ca8b803fa9a75c0fb85c88c97",
+    "target": "static/media/dishes/available/whatsapp-image-202-04-23-at-19-26-48-c4f1e46a.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-202-04-23-at-19-26-48-c4f1e46a.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-0-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 219033,
+    "sha256": "75e7ba1f9cafc8479f21042f75ec1786590362b61f8389f77d94e5ec522d0956",
+    "target": "static/media/dishes/available/whatsapp-image-2026-0-23-at-19-26-48-75e7ba1f.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-0-23-at-19-26-48-75e7ba1f.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 156573,
+    "sha256": "697d8267c5df3c2e7d9e273d593259bb21f339f0f150b0f0e85ce4810cd2afe7",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-at-19-26-48-697d8267.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-at-19-26-48-697d8267.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-2 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 163189,
+    "sha256": "349b18736cdbce2c6ec7a2e0c493b282aa3fb31e5fc0b640e363211746e79c13",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-2-at-19-26-48-349b1873.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-2-at-19-26-48-349b1873.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 1.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 166059,
+    "sha256": "54d3bf002e6f0368553a71e80bb6ba10e4dc927220c344fb5a47f83f17617de3",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-1-26-48-54d3bf00.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-1-26-48-54d3bf00.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 19.26.4.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 179228,
+    "sha256": "06a5458045470acbed77c53db69ee1735b4cfec73ffd259cdff3ecd40a7ca92d",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-4-06a54580.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-4-06a54580.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 19.26.47.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 125915,
+    "sha256": "bff2cdc71d6cc5c4a78df3e2ac710894aa718cc31fb39634479d0a4231eda028",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-47-bff2cdc7.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-47-bff2cdc7.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 165779,
+    "sha256": "bf358b95533ff5f27a25ecd3a4286da7831e94cb3234e40b21863a39baaeaa39",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-48-bf358b95.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-48-bf358b95.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 19.26.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 142990,
+    "sha256": "7a64fb76857d82ba87a8031a54b8f4c97a0fa1cc17117642c19b7f233b7108c4",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-7a64fb76.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-26-7a64fb76.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 19.6.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 180361,
+    "sha256": "d9e9c937a28b38e0cf39a5c04c9ab8e88d98bbe157200e73a5ec9f0d2c375b4c",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-19-6-48-d9e9c937.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-6-48-d9e9c937.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-04-23 at 9.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 166689,
+    "sha256": "05894afa82f9b785660b3026292ef7721cf64c92a696501e4910ff4f58affd09",
+    "target": "static/media/dishes/available/whatsapp-image-2026-04-23-at-9-26-48-05894afa.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-04-23-at-9-26-48-05894afa.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 2026-4-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 159060,
+    "sha256": "b924ee61c217d03ad73da90d91cf66775eb1d1c0462f1cd596866213009d5c3a",
+    "target": "static/media/dishes/available/whatsapp-image-2026-4-23-at-19-26-48-b924ee61.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-2026-4-23-at-19-26-48-b924ee61.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 206-04-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 185091,
+    "sha256": "31422183ed4b58774a1906b9043246e4f93fbbca5a57fd407f7ca27b11fe0887",
+    "target": "static/media/dishes/available/whatsapp-image-206-04-23-at-19-26-48-31422183.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-206-04-23-at-19-26-48-31422183.jpeg"
+  },
+  {
+    "original": "фото блюд в наличии/WhatsApp Image 26-04-23 at 19.26.48.jpeg",
+    "source_folder": "фото блюд в наличии",
+    "section": "dishes/available",
+    "kind": "image",
+    "size": 147121,
+    "sha256": "50afff6124a466c30599c92c2aaa97b898a4c3d896c42767650fbf1490a9e3dc",
+    "target": "static/media/dishes/available/whatsapp-image-26-04-23-at-19-26-48-50afff61.jpeg",
+    "url": "/static/media/dishes/available/whatsapp-image-26-04-23-at-19-26-48-50afff61.jpeg"
+  }
+]
