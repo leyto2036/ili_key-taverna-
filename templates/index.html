@@ -83,6 +83,12 @@
             <button class="btn btn-warning btn-lg px-5 py-3 fw-bold shadow-lg text-dark" data-bs-toggle="modal" data-bs-target="#orderModal">
                 <i class="fas fa-shopping-bag me-2"></i>{{ t.order_btn }}
             </button>
+            <div class="mt-2 text-center">
+                <button type="button" class="btn btn-outline-warning px-5 py-2 fw-bold shadow-sm"
+                        data-bs-toggle="modal" data-bs-target="#qrCodeModal">
+                    QR-Code
+                </button>
+            </div>
         </div>
     </header>
 
@@ -592,6 +598,23 @@
                         <a href="{{ links.wolt }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Wolt')">Wolt</a>
                         <a href="{{ links.uber }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary fw-bold text-white" onclick="return openPartnerRedirectModal(event, this.href, 'Uber Eats')">Uber Eats <div class="text-warning small">Код: {{ links.uber_code }}</div></a>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="qrCodeModal" tabindex="-1" aria-labelledby="qrCodeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content rounded-4 border border-warning bg-dark text-white">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-warning" id="qrCodeModalLabel">QR-Code</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img src="{{ url_for('static', filename='images/qr-code.png') }}"
+                         class="img-fluid rounded-3"
+                         alt="QR-Code zum Scannen"
+                         width="768" height="768">
                 </div>
             </div>
         </div>
