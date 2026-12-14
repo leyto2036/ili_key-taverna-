@@ -7,8 +7,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     VENUE_NAME = os.environ.get("VENUE_NAME", "Taverna Yamas")
-    VENUE_ADDRESS = os.environ.get("VENUE_ADDRESS", "")
-    VENUE_PHONE = os.environ.get("VENUE_PHONE", "")
+    VENUE_ADDRESS = os.environ.get("VENUE_ADDRESS", "Dollmannstraße 27, 81541 München")
+    VENUE_PHONE = os.environ.get("VENUE_PHONE", "089 4483787")
     VENUE_EMAIL = os.environ.get("VENUE_EMAIL", "")
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
     VENUE_TIMEZONE = os.environ.get("VENUE_TIMEZONE", "Europe/Berlin")
@@ -21,12 +21,14 @@ class Config:
     VENUE_HOURS_SUN = os.environ.get("VENUE_HOURS_SUN", "11:00-23:00")
     KITCHEN_CUTOFF_MINUTES = os.environ.get("KITCHEN_CUTOFF_MINUTES", "30")
     RESERVATION_DURATION_MINUTES = os.environ.get("RESERVATION_DURATION_MINUTES", "60")
+    TERRACE_WINTER_WARNING = os.environ.get("TERRACE_WINTER_WARNING", "true").strip().lower() in {"1", "true", "yes", "on"}
     GOOGLE_MAPS_URL = os.environ.get("GOOGLE_MAPS_URL", "")
     GOOGLE_MAPS_EMBED_URL = os.environ.get("GOOGLE_MAPS_EMBED_URL", "")
 
-    LEGAL_COMPANY_NAME = os.environ.get("LEGAL_COMPANY_NAME", "")
-    LEGAL_OWNER = os.environ.get("LEGAL_OWNER", "")
-    LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "")
+    LEGAL_COMPANY_NAME = os.environ.get("LEGAL_COMPANY_NAME", "Taverna Yamas")
+    LEGAL_OWNER = os.environ.get("LEGAL_OWNER", "Anush Melikyan")
+    LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "Dollmannstraße 27, 81541 München")
+    LEGAL_FAX = os.environ.get("LEGAL_FAX", "0800 202 07 702")
     LEGAL_REGISTER = os.environ.get("LEGAL_REGISTER", "")
     LEGAL_TAX_NUMBER = os.environ.get("LEGAL_TAX_NUMBER", "")
     LEGAL_VAT_ID = os.environ.get("LEGAL_VAT_ID", "")

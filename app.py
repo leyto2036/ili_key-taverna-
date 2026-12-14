@@ -65,12 +65,13 @@ app.config.update(
     GOOGLE_MAPS_URL=os.environ.get("GOOGLE_MAPS_URL", "").strip(),
     GOOGLE_MAPS_EMBED_URL=os.environ.get("GOOGLE_MAPS_EMBED_URL", "").strip(),
     VENUE_NAME=(os.environ.get("VENUE_NAME") or "Taverna Yamas").strip(),
-    VENUE_ADDRESS=(os.environ.get("VENUE_ADDRESS") or "Dollmannstr. 27, 81541 München").strip(),
+    VENUE_ADDRESS=(os.environ.get("VENUE_ADDRESS") or "Dollmannstraße 27, 81541 München").strip(),
     VENUE_PHONE=(os.environ.get("VENUE_PHONE") or "089 4483787").strip(),
     VENUE_EMAIL=os.environ.get("VENUE_EMAIL", "").strip(),
-    LEGAL_COMPANY_NAME=os.environ.get("LEGAL_COMPANY_NAME", "").strip(),
-    LEGAL_OWNER=os.environ.get("LEGAL_OWNER", "").strip(),
-    LEGAL_ADDRESS=os.environ.get("LEGAL_ADDRESS", "").strip(),
+    LEGAL_COMPANY_NAME=(os.environ.get("LEGAL_COMPANY_NAME") or "Taverna Yamas").strip(),
+    LEGAL_OWNER=(os.environ.get("LEGAL_OWNER") or "Anush Melikyan").strip(),
+    LEGAL_ADDRESS=(os.environ.get("LEGAL_ADDRESS") or "Dollmannstraße 27, 81541 München").strip(),
+    LEGAL_FAX=(os.environ.get("LEGAL_FAX") or "0800 202 07 702").strip(),
     LEGAL_REGISTER=os.environ.get("LEGAL_REGISTER", "").strip(),
     LEGAL_TAX_NUMBER=os.environ.get("LEGAL_TAX_NUMBER", "").strip(),
     LEGAL_VAT_ID=os.environ.get("LEGAL_VAT_ID", "").strip(),
@@ -87,6 +88,7 @@ app.config.update(
     VENUE_HOURS_SUN=os.environ.get("VENUE_HOURS_SUN", "11:00-23:00"),
     KITCHEN_CUTOFF_MINUTES=os.environ.get("KITCHEN_CUTOFF_MINUTES", "30"),
     RESERVATION_DURATION_MINUTES=os.environ.get("RESERVATION_DURATION_MINUTES", "60"),
+    TERRACE_WINTER_WARNING=os.environ.get("TERRACE_WINTER_WARNING", "true").strip().lower() in {"1", "true", "yes", "on"},
     MAX_CONTENT_LENGTH=8 * 1024 * 1024,
     UPLOAD_FOLDER=str(BASE_DIR / "static" / "uploads"),
     WTF_CSRF_TIME_LIMIT=3600,
@@ -142,6 +144,54 @@ def _read_bounded_minutes(config_key: str, default: int, maximum: int) -> int:
 
 _KITCHEN_CUTOFF_MINUTES = _read_bounded_minutes("KITCHEN_CUTOFF_MINUTES", 30, 180)
 _RESERVATION_DURATION_MINUTES = _read_bounded_minutes("RESERVATION_DURATION_MINUTES", 60, 360)
+RESERVATION_ZONE_CAPACITY = {
+    "indoor": {
+        resource: {"is_bookable": True, "capacity": 4}
+        for resource in range(1, 4)
+    },
+    "indoor_extra": {
+        resource: {"is_bookable": False, "capacity": 1}
+        for resource in range(201, 206)
+    },
+    "arcade": {
+        resource: {"is_bookable": False, "capacity": 1}
+        for resource in range(301, 305)
+    },
+    "upper_arcade": {
+        resource: {"is_bookable": False, "capacity": 3}
+        for resource in range(501, 502)
+    },
+    "bar": {
+        resource: {"is_bookable": False, "capacity": 1}
+        for resource in range(401, 404)
+    },
+    "bar_hall": {
+        resource: {"is_bookable": False, "capacity": 1}
+        for resource in range(601, 605)
+    },
+    "terrace": {
+        resource: {"is_bookable": True, "capacity": 4}
+        for resource in range(1, 7)
+    },
+}
+RESERVATION_ZONE_ALIASES = {
+    "indoor": "indoor",
+    "indoor_extra": "indoor_extra",
+    "arcade": "arcade",
+    "upper_arcade": "upper_arcade",
+    "bar": "bar",
+    "bar_hall": "bar_hall",
+    "terrace": "terrace",
+}
+RESERVATION_BOOKABLE_ZONES = {
+    zone
+    for zone, resources in RESERVATION_ZONE_CAPACITY.items()
+    if any(resource["is_bookable"] for resource in resources.values())
+}
+
+def reservation_resource_is_bookable(zone: str, resource_number: int) -> bool:
+    resource = RESERVATION_ZONE_CAPACITY.get(zone, {}).get(resource_number)
+    return bool(resource and resource["is_bookable"])
 _HOURS_ENV_KEYS = (
     "VENUE_HOURS_MON", "VENUE_HOURS_TUE", "VENUE_HOURS_WED",
     "VENUE_HOURS_THU", "VENUE_HOURS_FRI", "VENUE_HOURS_SAT", "VENUE_HOURS_SUN",
@@ -312,17 +362,17 @@ TRANSLATIONS = {
         'subtitle': 'Traditionelle griechische Küche im Herzen von München',
         'about_title': 'Taverna Yamas München',
         'about_text': 'Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.',
-        'address_label': 'Dollmannstr. 27, 81541 München',
+        'address_label': 'Dollmannstraße 27, 81541 München',
         'menu_btn': 'Speisekarte öffnen',
         'menu_photos_btn': 'Speisekarte Fotos',
         'menu_title': 'Unsere Speisekarte',
         'order_btn': 'Essen bestellen',
         'to_order': 'Bestellen',
         'back_to_menu': 'Zurück',
-        'tables_btn': '🪑 Innen: 5/10 | Terrasse: 5/10 frei',
+        'tables_btn': 'Tisch reservieren',
         'tables_edit': 'Plätze bearbeiten',
-        'tables_modal_title': 'Tischreservierung & Verwaltung',
-        'tables_info': 'Innenbereich: 10 Tische (5 frei). Außen / Terrasse: 10 Tische (5 frei).',
+        'tables_modal_title': 'Tischreservierung & Sitzplan',
+        'tables_info': 'Online buchbar: Taverna-Hauptsaal und Terrasse.',
         'date_label': 'Datum',
         'time_label': 'Uhrzeit',
         'persons_label': 'Personenanzahl',
@@ -353,9 +403,9 @@ TRANSLATIONS = {
         'contact_venue': 'Kontakt zum Restaurant',
         'contact_dev': 'Kontakt zum Entwickler',
         'legal_title': 'Impressum & Rechtliches (DSGVO)',
-        'legal_name': 'Taverna Yamas GmbH',
-        'legal_address': 'Dollmannstr. 27, 81541 München',
-        'legal_tax': 'Steuernummer: 145/205/01127',
+        'legal_name': 'Taverna Yamas',
+        'legal_address': 'Dollmannstraße 27, 81541 München',
+        'legal_tax': 'Steuernummer: [eintragen]',
         'privacy_policy': 'Datenschutzerklärung',
         'dev_by': 'Developed by ili key'
     },
@@ -364,17 +414,17 @@ TRANSLATIONS = {
         'subtitle': 'Traditional Greek cuisine in the heart of Munich',
         'about_title': 'Taverna Yamas Munich',
         'about_text': 'Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.',
-        'address_label': 'Dollmannstr. 27, 81541 München',
+        'address_label': 'Dollmannstraße 27, 81541 München',
         'menu_btn': 'Open Menu',
         'menu_photos_btn': 'Menu Photos',
         'menu_title': 'Our Menu',
         'order_btn': 'Order Food',
         'to_order': 'Order',
         'back_to_menu': 'Back',
-        'tables_btn': '🪑 Indoor: 5/10 | Terrace: 5/10 free',
+        'tables_btn': 'Reserve a table',
         'tables_edit': 'Edit seats',
-        'tables_modal_title': 'Table Reservation & Management',
-        'tables_info': 'Indoor: 10 tables (5 free). Terrace: 10 tables (5 free).',
+        'tables_modal_title': 'Table Reservation & Seating Plan',
+        'tables_info': 'Online booking: Taverna hall and terrace.',
         'date_label': 'Date',
         'time_label': 'Time',
         'persons_label': 'Number of guests',
@@ -405,9 +455,9 @@ TRANSLATIONS = {
         'contact_venue': 'Contact Venue',
         'contact_dev': 'Contact Developer',
         'legal_title': 'Impressum & Legal Info',
-        'legal_name': 'Taverna Yamas GmbH',
-        'legal_address': 'Dollmannstr. 27, 81541 München',
-        'legal_tax': 'Steuernummer: 145/205/01127',
+        'legal_name': 'Taverna Yamas',
+        'legal_address': 'Dollmannstraße 27, 81541 München',
+        'legal_tax': 'Steuernummer: [eintragen]',
         'privacy_policy': 'Privacy Policy (DSGVO)',
         'dev_by': 'Developed by ili key'
     },
@@ -416,17 +466,17 @@ TRANSLATIONS = {
         'subtitle': 'Традиционная греческая кухня в сердце Мюнхена',
         'about_title': 'Taverna Yamas München',
         'about_text': 'Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами, свежими кушаньями на гриле и уютной атмосферой в самом центре Мюнхена.',
-        'address_label': 'Dollmannstr. 27, 81541 München',
+        'address_label': 'Dollmannstraße 27, 81541 München',
         'menu_btn': 'Открыть меню',
         'menu_photos_btn': 'Фото меню',
         'menu_title': 'Наше меню',
         'order_btn': 'Заказать еду',
         'to_order': 'Заказать',
         'back_to_menu': 'Назад',
-        'tables_btn': '🪑 В зале: 5/10 | Терраса: 5/10 свободно',
+        'tables_btn': 'Забронировать столик',
         'tables_edit': 'Изменить места',
-        'tables_modal_title': 'Бронирование столиков и управление',
-        'tables_info': 'В зале: 10 столов (свободно 5). На улице (терраса): 10 столов (свободно 5).',
+        'tables_modal_title': 'Бронирование столика и схема зала',
+        'tables_info': 'Онлайн-бронирование: зал Taverna и терраса.',
         'date_label': 'Дата',
         'time_label': 'Время',
         'persons_label': 'Количество гостей',
@@ -457,9 +507,9 @@ TRANSLATIONS = {
         'contact_venue': 'Связь с заведением',
         'contact_dev': 'Связь с разработчиком',
         'legal_title': 'Impressum & Юр. информация (DSGVO)',
-        'legal_name': 'Taverna Yamas GmbH',
-        'legal_address': 'Dollmannstr. 27, 81541 München',
-        'legal_tax': 'Steuernummer: 145/205/01127',
+        'legal_name': 'Taverna Yamas',
+        'legal_address': 'Dollmannstraße 27, 81541 München',
+        'legal_tax': 'Steuernummer: [eintragen]',
         'privacy_policy': 'Политика конфиденциальности (DSGVO)',
         'dev_by': 'Developed by ili key'
     }
@@ -708,9 +758,9 @@ LINKS = {
 }
 
 TRANSLATIONS = {
-    "de": {"title":"Taverna Yamas | Griechisches Restaurant in München", "subtitle":"Traditionelle griechische Küche im Herzen von München", "about_title":"Taverna Yamas München", "about_text":"Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.", "address_label":"Dollmannstr. 27, 81541 München", "menu_btn":"Speisekarte öffnen", "menu_photos_btn":"Speisekarte Fotos", "menu_title":"Unsere Speisekarte", "order_btn":"Essen bestellen", "to_order":"Bestellen", "back_to_menu":"Zurück", "tables_btn":"🪑 Innen: 5/10 | Terrasse: 5/10 frei", "tables_edit":"Plätze bearbeiten", "tables_modal_title":"Tischreservierung & Verwaltung", "tables_info":"Innenbereich: 10 Tische (5 frei). Außen / Terrasse: 10 Tische (5 frei).", "date_label":"Datum", "time_label":"Uhrzeit", "persons_label":"Personenanzahl", "reserve_submit":"Verbindlich reservieren", "reserve_success":"Vielen Dank! Ihre Reservierung war erfolgreich.", "order_modal_title":"Wählen Sie Ihre Bestellmethode", "pickup_title":"Selbstabholung (-10%)", "pickup_sub":"Abholung in ca. 20–25 Min. Telefon: 089 4483787", "partners_title":"Oder über Lieferpartner:", "clipboard_copied":"Bestellung in die Zwischenablage kopiert!", "delivery_info":"Lieferinformationen", "min_order":"Mindestbestellwert:", "del_cost":"Lieferkosten:", "del_time":"Ca. Lieferzeit:", "min_unit":"Min.", "pcs_unit":"Stk.", "cart_title":"Warenkorb", "cart_empty":"Ihr Warenkorb ist leer", "total_sum":"Gesamtsumme:", "checkout_btn":"Bestellung absenden", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Editor-Werkzeuge umschalten", "block_btn":"+ Block", "hours_title":"Öffnungszeiten", "hours_mon":"Mo: Geschlossen", "hours_tue":"Di - Do: 11:00–14:00, 17:00–23:00", "hours_fri":"Fr - So: 11:00–23:00 (durchgehend)", "contact_venue":"Kontakt zum Restaurant", "contact_dev":"Kontakt zum Entwickler", "legal_title":"Impressum & Rechtliches (DSGVO)", "legal_name":"Taverna Yamas GmbH", "legal_address":"Dollmannstr. 27, 81541 München", "legal_tax":"Steuernummer: 145/205/01127", "privacy_policy":"Datenschutzerklärung", "dev_by":"Developed by ili key", "reserve_btn": "Reservierung", "clear_cart_btn": "Warenkorb leeren", "sort_label": "Sortieren & Filtern", "cat_food": "Essen", "cat_drinks": "Getränke", "cat_sauces": "Soßen & Dip", "mode_food":"Essen", "mode_drinks":"Getränke", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Soßen"},
-    "en": {"title":"Taverna Yamas | Greek Restaurant in Munich", "subtitle":"Traditional Greek cuisine in the heart of Munich", "about_title":"Taverna Yamas Munich", "about_text":"Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.", "address_label":"Dollmannstr. 27, 81541 München", "menu_btn":"Open Menu", "menu_photos_btn":"Menu Photos", "menu_title":"Our Menu", "order_btn":"Order Food", "to_order":"Order", "back_to_menu":"Back", "tables_btn":"🪑 Indoor: 5/10 | Terrace: 5/10 free", "tables_edit":"Edit seats", "tables_modal_title":"Table Reservation & Management", "tables_info":"Indoor: 10 tables (5 free). Terrace: 10 tables (5 free).", "date_label":"Date", "time_label":"Time", "persons_label":"Number of guests", "reserve_submit":"Book Table", "reserve_success":"Thank you! Your reservation was successful.", "order_modal_title":"Select Ordering Method", "pickup_title":"Self-Pickup (-10%)", "pickup_sub":"Ready in ~20–25 min. Phone: 089 4483787", "partners_title":"Or via delivery partners:", "clipboard_copied":"Order copied to the clipboard!", "delivery_info":"Delivery Information", "min_order":"Min. order:", "del_cost":"Delivery fee:", "del_time":"Est. delivery time:", "min_unit":"min", "pcs_unit":"pcs", "cart_title":"Cart", "cart_empty":"Your cart is empty", "total_sum":"Total:", "checkout_btn":"Send Order", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Toggle Editor Tools", "block_btn":"+ Block", "hours_title":"Opening Hours", "hours_mon":"Mon: Closed", "hours_tue":"Tue - Thu: 11:00–14:00, 17:00–23:00", "hours_fri":"Fri - Sun: 11:00–23:00 (non-stop)", "contact_venue":"Contact Venue", "contact_dev":"Contact Developer", "legal_title":"Impressum & Legal Info", "legal_name":"Taverna Yamas GmbH", "legal_address":"Dollmannstr. 27, 81541 München", "legal_tax":"Steuernummer: 145/205/01127", "privacy_policy":"Privacy Policy (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Food", "mode_drinks":"Drinks", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Sauces"},
-    "ru": {"title":"Taverna Yamas | Греческий ресторан в Мюнхене", "subtitle":"Традиционная греческая кухня в сердце Мюнхена", "about_title":"Taverna Yamas München", "about_text":"Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами и уютной атмосферой в самом сердце Мюнхена.", "address_label":"Dollmannstr. 27, 81541 München", "menu_btn":"Открыть меню", "menu_photos_btn":"Фото меню", "menu_title":"Наше меню", "order_btn":"Заказать еду", "to_order":"Заказать", "back_to_menu":"Назад", "tables_btn":"🪑 В зале: 5/10 | Терраса: 5/10 свободно", "tables_edit":"Изменить места", "tables_modal_title":"Бронирование столика и управление", "tables_info":"В зале: 10 столов (свободно 5). На террасе: 10 столов (свободно 5).", "date_label":"Дата", "time_label":"Время", "persons_label":"Количество гостей", "reserve_submit":"Забронировать столик", "reserve_success":"Спасибо! Бронирование успешно.", "order_modal_title":"Выберите способ заказа", "pickup_title":"Самовывоз (-10%)", "pickup_sub":"Готовность через ~20–25 мин. Телефон: 089 4483787", "partners_title":"Или через партнеров доставки:", "clipboard_copied":"Заказ скопирован в буфер обмена!", "delivery_info":"Информация о доставке", "min_order":"Мин. сумма:", "del_cost":"Стоимость доставки:", "del_time":"Время доставки:", "min_unit":"мин", "pcs_unit":"шт.", "cart_title":"Корзина заказа", "cart_empty":"Корзина пуста", "total_sum":"Итого к оплате:", "checkout_btn":"Оформить заказ", "sidebar_header":"Информация и Impressum", "toggle_tools":"🛠️ Включить/Выключить инструменты", "block_btn":"+ Блок", "hours_title":"График работы", "hours_mon":"Пн: Закрыто", "hours_tue":"Вт - Чт: 11:00–14:00, 17:00–23:00", "hours_fri":"Пт - Вс: 11:00–23:00 (без перерыва)", "contact_venue":"Связь с заведением", "contact_dev":"Связь с разработчиком", "legal_title":"Impressum & Юр. информация (DSGVO)", "legal_name":"Taverna Yamas GmbH", "legal_address":"Dollmannstr. 27, 81541 München", "legal_tax":"Steuernummer: 145/205/01127", "privacy_policy":"Политика конфиденциальности (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Еда", "mode_drinks":"Напитки", "mode_pizza":"Пицца", "mode_pasta":"Паста", "mode_sauces":"Соусы"},
+    "de": {"title":"Taverna Yamas | Griechisches Restaurant in München", "subtitle":"Traditionelle griechische Küche im Herzen von München", "about_title":"Taverna Yamas München", "about_text":"Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Speisekarte öffnen", "menu_photos_btn":"Speisekarte Fotos", "menu_title":"Unsere Speisekarte", "order_btn":"Essen bestellen", "to_order":"Bestellen", "back_to_menu":"Zurück", "tables_btn":"🪑 Innen: 5/10 | Terrasse: 5/10 frei", "tables_edit":"Plätze bearbeiten", "tables_modal_title":"Tischreservierung & Verwaltung", "tables_info":"Innenbereich: 10 Tische (5 frei). Außen / Terrasse: 10 Tische (5 frei).", "date_label":"Datum", "time_label":"Uhrzeit", "persons_label":"Personenanzahl", "reserve_submit":"Verbindlich reservieren", "reserve_success":"Vielen Dank! Ihre Reservierung war erfolgreich.", "order_modal_title":"Wählen Sie Ihre Bestellmethode", "pickup_title":"Selbstabholung (-10%)", "pickup_sub":"Abholung in ca. 20–25 Min. Telefon: 089 4483787", "partners_title":"Oder über Lieferpartner:", "clipboard_copied":"Bestellung in die Zwischenablage kopiert!", "delivery_info":"Lieferinformationen", "min_order":"Mindestbestellwert:", "del_cost":"Lieferkosten:", "del_time":"Ca. Lieferzeit:", "min_unit":"Min.", "pcs_unit":"Stk.", "cart_title":"Warenkorb", "cart_empty":"Ihr Warenkorb ist leer", "total_sum":"Gesamtsumme:", "checkout_btn":"Bestellung absenden", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Editor-Werkzeuge umschalten", "block_btn":"+ Block", "hours_title":"Öffnungszeiten", "hours_mon":"Mo: Geschlossen", "hours_tue":"Di - Do: 11:00–14:00, 17:00–23:00", "hours_fri":"Fr - So: 11:00–23:00 (durchgehend)", "contact_venue":"Kontakt zum Restaurant", "contact_dev":"Kontakt zum Entwickler", "legal_title":"Impressum & Rechtliches (DSGVO)",     "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Datenschutzerklärung", "dev_by":"Developed by ili key", "reserve_btn": "Reservierung", "clear_cart_btn": "Warenkorb leeren", "sort_label": "Sortieren & Filtern", "cat_food": "Essen", "cat_drinks": "Getränke", "cat_sauces": "Soßen & Dip", "mode_food":"Essen", "mode_drinks":"Getränke", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Soßen"},
+    "en": {"title":"Taverna Yamas | Greek Restaurant in Munich", "subtitle":"Traditional Greek cuisine in the heart of Munich", "about_title":"Taverna Yamas Munich", "about_text":"Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Open Menu", "menu_photos_btn":"Menu Photos", "menu_title":"Our Menu", "order_btn":"Order Food", "to_order":"Order", "back_to_menu":"Back", "tables_btn":"🪑 Indoor: 5/10 | Terrace: 5/10 free", "tables_edit":"Edit seats", "tables_modal_title":"Table Reservation & Management", "tables_info":"Indoor: 10 tables (5 free). Terrace: 10 tables (5 free).", "date_label":"Date", "time_label":"Time", "persons_label":"Number of guests", "reserve_submit":"Book Table", "reserve_success":"Thank you! Your reservation was successful.", "order_modal_title":"Select Ordering Method", "pickup_title":"Self-Pickup (-10%)", "pickup_sub":"Ready in ~20–25 min. Phone: 089 4483787", "partners_title":"Or via delivery partners:", "clipboard_copied":"Order copied to the clipboard!", "delivery_info":"Delivery Information", "min_order":"Min. order:", "del_cost":"Delivery fee:", "del_time":"Est. delivery time:", "min_unit":"min", "pcs_unit":"pcs", "cart_title":"Cart", "cart_empty":"Your cart is empty", "total_sum":"Total:", "checkout_btn":"Send Order", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Toggle Editor Tools", "block_btn":"+ Block", "hours_title":"Opening Hours", "hours_mon":"Mon: Closed", "hours_tue":"Tue - Thu: 11:00–14:00, 17:00–23:00", "hours_fri":"Fri - Sun: 11:00–23:00 (non-stop)", "contact_venue":"Contact Venue", "contact_dev":"Contact Developer", "legal_title":"Impressum & Legal Info", "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Privacy Policy (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Food", "mode_drinks":"Drinks", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Sauces"},
+    "ru": {"title":"Taverna Yamas | Греческий ресторан в Мюнхене", "subtitle":"Традиционная греческая кухня в сердце Мюнхена", "about_title":"Taverna Yamas München", "about_text":"Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами и уютной атмосферой в самом центре Мюнхена.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Открыть меню", "menu_photos_btn":"Фото меню", "menu_title":"Наше меню", "order_btn":"Заказать еду", "to_order":"Заказать", "back_to_menu":"Назад", "tables_btn":"🪑 В зале: 5/10 | Терраса: 5/10 свободно", "tables_edit":"Изменить места", "tables_modal_title":"Бронирование столика и управление", "tables_info":"В зале: 10 столов (свободно 5). На террасе: 10 столов (свободно 5).", "date_label":"Дата", "time_label":"Время", "persons_label":"Количество гостей", "reserve_submit":"Забронировать столик", "reserve_success":"Спасибо! Бронирование успешно.", "order_modal_title":"Выберите способ заказа", "pickup_title":"Самовывоз (-10%)", "pickup_sub":"Готовность через ~20–25 мин. Телефон: 089 4483787", "partners_title":"Или через партнеров доставки:", "clipboard_copied":"Заказ скопирован в буфер обмена!", "delivery_info":"Информация о доставке", "min_order":"Мин. сумма:", "del_cost":"Стоимость доставки:", "del_time":"Время доставки:", "min_unit":"мин", "pcs_unit":"шт.", "cart_title":"Корзина заказа", "cart_empty":"Корзина пуста", "total_sum":"Итого к оплате:", "checkout_btn":"Оформить заказ", "sidebar_header":"Информация и Impressum", "toggle_tools":"🛠️ Включить/Выключить инструменты", "block_btn":"+ Блок", "hours_title":"График работы", "hours_mon":"Пн: Закрыто", "hours_tue":"Вт - Чт: 11:00–14:00, 17:00–23:00", "hours_fri":"Пт - Вс: 11:00–23:00 (без перерыва)", "contact_venue":"Связь с заведением", "contact_dev":"Связь с разработчиком", "legal_title":"Impressum & Юр. информация (DSGVO)", "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Политика конфиденциальности (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Еда", "mode_drinks":"Напитки", "mode_pizza":"Пицца", "mode_pasta":"Паста", "mode_sauces":"Соусы"},
         "mode_food": "Essen",
         "mode_drinks": "Getränke",
         "mode_pizza": "Pizza",
@@ -732,6 +782,24 @@ def inject_globals():
     if lang not in TRANSLATIONS:
         lang = "de"
     translations = dict(TRANSLATIONS[lang])
+    reservation_labels = {
+        "de": {
+            "tables_btn": "Tisch reservieren",
+            "tables_modal_title": "Tischreservierung & Sitzplan",
+            "tables_info": "Online buchbar: Taverna-Hauptsaal und Terrasse.",
+        },
+        "en": {
+            "tables_btn": "Reserve a table",
+            "tables_modal_title": "Table Reservation & Seating Plan",
+            "tables_info": "Online booking: Taverna hall and terrace.",
+        },
+        "ru": {
+            "tables_btn": "Забронировать столик",
+            "tables_modal_title": "Бронирование столика и схема зала",
+            "tables_info": "Онлайн-бронирование: зал Taverna и терраса.",
+        },
+    }
+    translations.update(reservation_labels.get(lang, reservation_labels["de"]))
     translations.update(_format_schedule_for_language(lang))
     legal_company_name = (app.config["LEGAL_COMPANY_NAME"] or "").strip()
     if legal_company_name.strip("[] ").casefold() == "firma / betreiber eintragen":
@@ -885,6 +953,7 @@ def inject_globals():
             for day, intervals in _VENUE_HOURS.items()
         },
         "reservation_duration_minutes": _RESERVATION_DURATION_MINUTES,
+        "terrace_winter_warning": app.config["TERRACE_WINTER_WARNING"],
         "venue_timezone": _VENUE_TIMEZONE.key,
         "menu_images": MENU_IMAGES,
         "links": links,
@@ -895,6 +964,7 @@ def inject_globals():
         "venue_email": app.config["VENUE_EMAIL"],
         "legal_owner": app.config["LEGAL_OWNER"],
         "legal_address": app.config["LEGAL_ADDRESS"],
+        "legal_fax": app.config["LEGAL_FAX"],
         "legal_register": app.config["LEGAL_REGISTER"],
         "legal_tax_number": app.config["LEGAL_TAX_NUMBER"],
         "legal_vat_id": app.config["LEGAL_VAT_ID"],
@@ -1230,7 +1300,13 @@ def _is_table_busy(
     for r in existing:
         existing_dt = _dt.combine(r.reservation_date, r.reservation_time)
         existing_start = existing_dt - timedelta(minutes=buffer_before_minutes)
-        existing_end = existing_dt + timedelta(minutes=buffer_after_minutes)
+        if getattr(r, "stay_until", None):
+            try:
+                existing_end = _dt.combine(r.reservation_date, datetime_time.fromisoformat(r.stay_until))
+            except (ValueError, TypeError):
+                existing_end = existing_dt + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
+        else:
+            existing_end = existing_dt + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
         if target_start < existing_end and target_end > existing_start:
             return True
     return False
@@ -1256,7 +1332,11 @@ def create_reservation():
 
     zone = (data.get("zone") or "indoor").strip().lower()
     local_now = _venue_now()
-    if reservation_date < local_now.date() or not 1 <= guests <= 10 or zone not in {"indoor", "terrace"}:
+    if (
+        reservation_date < local_now.date()
+        or not 1 <= guests <= 25
+        or zone not in RESERVATION_BOOKABLE_ZONES
+    ):
         return jsonify(error="Неверная дата, число гостей или зона."), 400
     requested_start = datetime.combine(reservation_date, reservation_time)
     if requested_start < local_now.replace(tzinfo=None):
@@ -1296,9 +1376,23 @@ def create_reservation():
             requested_table = int(raw_table)
         except (TypeError, ValueError):
             return jsonify(error="Некорректный номер столика."), 400
-        if not 1 <= requested_table <= 10:
-            return jsonify(error="Номер столика должен быть от 1 до 10."), 400
-    candidate_tables = [requested_table] if requested_table is not None else list(range(1, 11))
+        if not reservation_resource_is_bookable(zone, requested_table):
+            return jsonify(error="Выбранное место недоступно для онлайн-бронирования.", code="NOT_BOOKABLE"), 400
+        resource_capacity = RESERVATION_ZONE_CAPACITY[zone][requested_table]["capacity"]
+        if guests > resource_capacity:
+            return jsonify(
+                error=f"Для выбранного места доступно максимум {resource_capacity} гостей.",
+                code="CAPACITY_EXCEEDED",
+            ), 400
+    candidate_tables = (
+        [requested_table]
+        if requested_table is not None
+        else [
+            resource_number
+            for resource_number, resource in RESERVATION_ZONE_CAPACITY[zone].items()
+            if resource["is_bookable"] and guests <= resource["capacity"]
+        ]
+    )
 
     guest_name = (data.get("guest_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
     guest_email = (data.get("guest_email") or data.get("email") or "").strip()[:120]
@@ -1355,6 +1449,7 @@ def create_reservation():
             user_id=current_user.id if getattr(current_user, "is_authenticated", False) else None,
             reservation_date=reservation_date,
             reservation_time=reservation_time,
+            stay_until=stay_until_str or None,
             guests=guests,
             zone=zone,
             table_number=table_number,
@@ -1470,7 +1565,7 @@ def cancel_reservation(reservation_id: int):
 
 @app.get("/api/reservations/availability")
 def reservation_availability():
-    """Return table availability, busy windows (±60 min), and estimated wait times per zone."""
+    """Return resource availability and occupied windows for one date/time without guest data."""
     from datetime import timedelta
     _ensure_reservation_table_number_column()
     try:
@@ -1492,7 +1587,7 @@ def reservation_availability():
     ):
         zones_info = {
             zone: {"free": 0, "busy_tables": [], "estimated_wait_minutes": 0}
-            for zone in ("indoor", "terrace")
+            for zone in RESERVATION_ZONE_CAPACITY
         }
         return jsonify(
             date=day.isoformat(),
@@ -1506,35 +1601,70 @@ def reservation_availability():
         )
 
     zones_info = {}
-    for zone in ("indoor", "terrace"):
+    for zone, resource_config in RESERVATION_ZONE_CAPACITY.items():
+        resource_numbers = list(resource_config)
         confirmed = Reservation.query.filter_by(reservation_date=day, zone=zone, status="confirmed").all()
         busy_tables = []
         busy_table_nums = set()
-        for t_num in range(1, 11):
+        for t_num in resource_numbers:
             matching = [r for r in confirmed if r.table_number == t_num]
-            relevant = [
-                r for r in matching
-                if (ref_dt - timedelta(minutes=60)) < (_dt.combine(r.reservation_date, r.reservation_time) + timedelta(minutes=60))
-                and (ref_dt + timedelta(minutes=60)) > (_dt.combine(r.reservation_date, r.reservation_time) - timedelta(minutes=60))
-            ]
+            relevant = []
+            for r in matching:
+                start = _dt.combine(r.reservation_date, r.reservation_time)
+                if getattr(r, "stay_until", None):
+                    try:
+                        end = _dt.combine(r.reservation_date, datetime_time.fromisoformat(r.stay_until))
+                    except (ValueError, TypeError):
+                        end = start + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
+                else:
+                    end = start + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
+                if (ref_dt - timedelta(minutes=60)) < end and (ref_dt + timedelta(minutes=60)) > (start - timedelta(minutes=60)):
+                    relevant.append(r)
             if relevant:
                 busy_table_nums.add(t_num)
-                latest_free = max(
-                    _dt.combine(r.reservation_date, r.reservation_time) + timedelta(minutes=60)
-                    for r in relevant
-                )
+                booked_starts = []
+                free_ends = []
+                for r in relevant:
+                    start = _dt.combine(r.reservation_date, r.reservation_time)
+                    booked_starts.append(start)
+                    if getattr(r, "stay_until", None):
+                        try:
+                            free = _dt.combine(r.reservation_date, datetime_time.fromisoformat(r.stay_until))
+                        except (ValueError, TypeError):
+                            free = start + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
+                    else:
+                        free = start + timedelta(minutes=_RESERVATION_DURATION_MINUTES)
+                    free_ends.append(free)
+                earliest_start = min(booked_starts)
+                latest_free = max(free_ends)
                 wait_mins = max(5, int((latest_free - ref_dt).total_seconds() // 60))
                 busy_tables.append({
                     "table_number": t_num,
+                    "booked_from": earliest_start.strftime("%H:%M"),
                     "free_from": latest_free.strftime("%H:%M"),
                     "wait_minutes": wait_mins,
+                    "is_bookable": resource_config[t_num]["is_bookable"],
+                    "capacity": resource_config[t_num]["capacity"],
                 })
-        free_count = max(0, 10 - len(busy_table_nums))
+        bookable_numbers = [
+            resource_number
+            for resource_number in resource_numbers
+            if resource_config[resource_number]["is_bookable"]
+        ]
+        free_count = max(0, len(bookable_numbers) - len(set(busy_table_nums).intersection(bookable_numbers)))
         next_free_mins = min([b["wait_minutes"] for b in busy_tables], default=0) if free_count == 0 else 0
         zones_info[zone] = {
             "free": free_count,
             "busy_tables": busy_tables,
             "estimated_wait_minutes": next_free_mins,
+            "resources": [
+                {
+                    "table_number": resource_number,
+                    "is_bookable": resource["is_bookable"],
+                    "capacity": resource["capacity"],
+                }
+                for resource_number, resource in resource_config.items()
+            ],
         }
 
     return jsonify(
@@ -2202,8 +2332,10 @@ def initialize_database():
             legacy_item = MenuItem.query.filter_by(name=legacy_name).first()
             if legacy_item and (legacy_item.image_url or "").strip() == image_url:
                 legacy_item.image_url = ""
-        for zone in ("indoor", "terrace"):
-            for table_number in range(1, 11):
+        for zone, resource_config in RESERVATION_ZONE_CAPACITY.items():
+            for table_number, config in resource_config.items():
+                if not config["is_bookable"]:
+                    continue
                 if db.session.get(ReservationTableLock, (zone, table_number)) is None:
                     db.session.add(
                         ReservationTableLock(zone=zone, table_number=table_number)

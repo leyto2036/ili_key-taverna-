@@ -330,9 +330,11 @@ function makeElementDraggable(elmnt) {
 function saveTableSeats() {
     let indoor = document.getElementById('inputIndoorFree').value;
     let terrace = document.getElementById('inputTerraceFree').value;
-    let text = `🪑 Innen: ${indoor}/10 | Terrasse: ${terrace}/10 frei`;
-    document.getElementById('tablesBadgeText').innerText = text;
-    document.getElementById('modalTablesInfoText').innerText = `Innenbereich: 10 Tische (${indoor} frei). Außen / Terrasse: 10 Tische (${terrace} frei).`;
+    let text = `Innen: ${indoor} frei | Terrasse: ${terrace} frei`;
+    const badge = document.getElementById('tablesBadgeText');
+    const summary = document.getElementById('modalTablesInfoText');
+    if (badge) badge.innerText = text;
+    if (summary) summary.innerText = `Taverna-Hauptsaal: ${indoor} frei. Terrasse: ${terrace} frei.`;
     
 
     modal.hide();
@@ -455,6 +457,429 @@ function initReservationTimePicker() {
     window.setInterval(updateReservationTimeOptions, 60000);
 }
 
+const reservationZoneSchema = {
+    indoor: {
+        title: 'Внутри',
+        is_bookable: true,
+        resources: Array.from({ length: 3 }, (_, i) => ({
+            id: i + 1,
+            label: `Стол ${i + 1} • 4 места`,
+            short: `Стол ${i + 1}`,
+            seats: 4,
+            is_bookable: true
+        })),
+        capacity: 12
+    },
+    indoor_extra: {
+        title: 'Дополнительные места',
+        is_bookable: false,
+        resources: Array.from({ length: 5 }, (_, i) => ({
+            id: 201 + i,
+            label: `Доп. место ${i + 1}`,
+            short: `D${i + 1}`,
+            is_bookable: false
+        })),
+        capacity: 5
+    },
+    arcade: {
+        title: 'Игровые автоматы',
+        is_bookable: false,
+        resources: Array.from({ length: 4 }, (_, i) => ({
+            id: 301 + i,
+            label: `Место у автомата ${i + 1}`,
+            short: `A${i + 1}`,
+            is_bookable: false
+        })),
+        capacity: 4
+    },
+    upper_arcade: {
+        title: 'Верхний отсек',
+        is_bookable: false,
+        resources: [{
+            id: 501,
+            label: 'Стол верхнего отсека • до 3 мест',
+            short: 'Верхний стол',
+            seats: 3,
+            is_bookable: false
+        }],
+        capacity: 3
+    },
+    bar: {
+        title: 'Барная стойка',
+        is_bookable: false,
+        resources: Array.from({ length: 3 }, (_, i) => ({
+            id: 401 + i,
+            label: `Барный стул ${i + 1}`,
+            short: `B${i + 1}`,
+            is_bookable: false
+        })),
+        capacity: 3
+    },
+    bar_hall: {
+        title: 'Бар зал',
+        is_bookable: false,
+        resources: Array.from({ length: 4 }, (_, i) => ({
+            id: 601 + i,
+            label: `Место в барном зале ${i + 1}`,
+            short: `BH${i + 1}`,
+            is_bookable: false
+        })),
+        capacity: 4
+    },
+    terrace: {
+        title: 'Терраса',
+        is_bookable: true,
+        resources: Array.from({ length: 6 }, (_, i) => ({
+            id: i + 1,
+            label: `Стол ${i + 1} • 4 места`,
+            short: `Стол ${i + 1}`,
+            seats: 4,
+            is_bookable: true
+        })),
+        capacity: 24
+    }
+};
+
+let reservationAvailability = null;
+let reservationAvailabilityRequest = 0;
+
+function getSelectedReservationResource() {
+    return document.getElementById('resTable')?.value || 'auto';
+}
+
+function setSelectedReservationResource(value) {
+    const select = document.getElementById('resTable');
+    if (!select) return;
+    let option = Array.from(select.options).find((item) => item.value === String(value));
+    if (!option) {
+        option = document.createElement('option');
+        option.value = String(value);
+        select.appendChild(option);
+    }
+    option.textContent = value === 'auto' ? 'Любое свободное место' : `Место ${value}`;
+    select.value = String(value);
+}
+
+async function fetchReservationAvailability() {
+    const dateEl = document.getElementById('resDate');
+    const timeEl = document.getElementById('resTime');
+    const zoneEl = document.getElementById('resZone');
+    const statusEl = document.getElementById('reservationOccupancyStatus');
+    if (!dateEl || !timeEl || !zoneEl) return;
+
+    if (!dateEl.value || !timeEl.value) {
+        reservationAvailability = null;
+        renderReservationScheme();
+        if (statusEl) statusEl.textContent = 'Выберите дату и время, чтобы увидеть занятость.';
+        return;
+    }
+
+    const requestId = ++reservationAvailabilityRequest;
+    if (statusEl) statusEl.textContent = 'Проверяем занятость…';
+    try {
+        const params = new URLSearchParams({ date: dateEl.value, time: timeEl.value });
+        const response = await fetch(`/api/reservations/availability?${params.toString()}`, {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data) throw new Error('availability unavailable');
+        if (requestId !== reservationAvailabilityRequest) return;
+        reservationAvailability = data;
+        renderReservationScheme();
+        if (statusEl) {
+            const zone = reservationAvailability.zones?.[zoneEl.value];
+            statusEl.textContent = zone
+                ? `${zone.free} свободно из ${reservationZoneSchema[zoneEl.value].resources.length} позиций. Время Europe/Berlin.`
+                : 'Данные занятости обновлены.';
+        }
+    } catch (error) {
+        if (requestId !== reservationAvailabilityRequest) return;
+        reservationAvailability = null;
+        renderReservationScheme();
+        if (statusEl) statusEl.textContent = 'Не удалось загрузить занятость. Повторите попытку.';
+    }
+}
+
+function renderReservationScheme() {
+    const zoneEl = document.getElementById('resZone');
+    const schemeEl = document.getElementById('reservationScheme');
+    const listEl = document.getElementById('reservationSeatList');
+    if (!zoneEl || !schemeEl || !listEl) return;
+    const winterNotice = document.getElementById('terraceWinterNotice');
+    if (winterNotice) winterNotice.classList.toggle('d-none', zoneEl.value !== 'terrace');
+
+    const zone = zoneEl.value;
+    const schema = reservationZoneSchema[zone] || reservationZoneSchema.indoor;
+    const busyRecords = reservationAvailability?.zones?.[zone]?.busy_tables || [];
+    const busyMap = new Map(busyRecords.map((record) => [Number(record.table_number), record]));
+    const selectedValue = getSelectedReservationResource();
+
+    schemeEl.replaceChildren();
+    listEl.replaceChildren();
+    const layout = document.createElement('div');
+    layout.className = 'reservation-zone-layout';
+
+    const language = window.TAVERNA_LANGUAGE || 'de';
+    const text = (de, en, ru) => language === 'ru' ? ru : language === 'en' ? en : de;
+
+    const createResourceButton = (resource, chip = false) => {
+        const id = Number(resource.id);
+        if (resource.is_bookable === false) {
+            const unavailable = document.createElement('button');
+            unavailable.type = 'button';
+            unavailable.disabled = true;
+            unavailable.className = chip ? 'reservation-seat-chip occupied' : 'reservation-resource occupied';
+            unavailable.textContent = chip
+                ? `${resource.label} • Nur vor Ort`
+                : resource.short;
+            unavailable.title = 'Keine Online-Reservierung';
+            unavailable.setAttribute('aria-label', 'Keine Online-Reservierung');
+            return unavailable;
+        }
+        const busy = busyMap.get(id);
+        const isSelected = selectedValue !== 'auto' && String(selectedValue) === String(id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = chip
+            ? `reservation-seat-chip ${busy ? 'occupied' : isSelected ? 'selected' : ''}`
+            : `reservation-resource ${busy ? 'occupied' : isSelected ? 'selected' : 'free'}`;
+        button.dataset.resourceId = String(id);
+
+        if (busy) {
+            button.disabled = true;
+            button.title = text(
+                `Занято с ${busy.booked_from || '?'} до ${busy.free_from || '?'}`,
+                `Occupied from ${busy.booked_from || '?'} until ${busy.free_from || '?'}`,
+                `Занято с ${busy.booked_from || '?'} до ${busy.free_from || '?'}`
+            );
+            button.setAttribute('aria-label', button.title);
+            if (chip) {
+                button.textContent = busy.booked_from
+                    ? `${resource.label} • ${busy.booked_from}–${busy.free_from}`
+                    : resource.label;
+            } else {
+                button.innerHTML = `<strong>${resource.short}</strong><small>${busy.booked_from || ''}–${busy.free_from || ''}</small>`;
+            }
+        } else {
+            button.setAttribute('aria-label', resource.label);
+            if (chip) {
+                button.textContent = isSelected ? `✓ ${resource.label}` : resource.label;
+            } else {
+                button.innerHTML = `<strong>${resource.short}</strong>`;
+            }
+            button.addEventListener('click', () => {
+                setSelectedReservationResource(id);
+                renderReservationScheme();
+            });
+        }
+        return button;
+    };
+
+    layout.className = 'reservation-zone-layout reservation-floor-layout';
+    const floor = document.createElement('div');
+    floor.className = 'reservation-floorplan';
+    floor.setAttribute('aria-label', text('Схема рассадки Taverna Yamas', 'Taverna Yamas seating plan', 'Схема рассадки Taverna Yamas'));
+
+    const busyMapForZone = (zoneName) => {
+        const records = reservationAvailability?.zones?.[zoneName]?.busy_tables || [];
+        return new Map(records.map((record) => [Number(record.table_number), record]));
+    };
+
+    const makeMapResource = (resource, zoneName, className, labelHtml) => {
+        const busy = busyMapForZone(zoneName).get(Number(resource.id));
+        if (resource.is_bookable === false) {
+            const unavailable = document.createElement('button');
+            unavailable.type = 'button';
+            unavailable.disabled = true;
+            unavailable.className = `reservation-resource plan-not-bookable ${className}`;
+            unavailable.textContent = 'Nur vor Ort';
+            unavailable.title = 'Keine Online-Reservierung';
+            unavailable.setAttribute('aria-label', 'Keine Online-Reservierung');
+            return unavailable;
+        }
+        const isSelected = zoneName === zone && selectedValue !== 'auto'
+            && String(selectedValue) === String(resource.id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `reservation-resource ${busy ? 'occupied' : isSelected ? 'selected' : 'free'} ${className}`;
+        button.dataset.resourceId = String(resource.id);
+        if (busy) {
+            button.disabled = true;
+            const title = text(
+                `Занято с ${busy.booked_from || '?'} до ${busy.free_from || '?'}`,
+                `Occupied from ${busy.booked_from || '?'} until ${busy.free_from || '?'}`,
+                `Занято с ${busy.booked_from || '?'} до ${busy.free_from || '?'}`
+            );
+            button.title = title;
+            button.setAttribute('aria-label', title);
+            button.innerHTML = `${labelHtml}<small>${busy.booked_from || ''}–${busy.free_from || ''}</small>`;
+        } else {
+            button.setAttribute('aria-label', resource.label);
+            button.innerHTML = labelHtml;
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                zoneEl.value = zoneName;
+                setSelectedReservationResource(resource.id);
+                renderReservationScheme();
+                fetchReservationAvailability();
+            });
+        }
+        return button;
+    };
+
+    const addZoneClick = (element, zoneName) => {
+        const activeZone = (zone === 'bar_hall' && zoneName === 'bar') || zone === zoneName;
+        element.classList.toggle('is-active', activeZone);
+        if (zoneName === 'bar' || zoneName === 'bar_hall') {
+            element.classList.add('plan-bar-not-bookable');
+            element.setAttribute('aria-disabled', 'true');
+            element.title = 'Бронирование бара недоступно';
+            return element;
+        }
+        element.addEventListener('click', () => {
+            zoneEl.value = zoneName;
+            setSelectedReservationResource('auto');
+            renderReservationScheme();
+            fetchReservationAvailability();
+        });
+        return element;
+    };
+
+    floor.innerHTML = `
+        <div class="plan-wall wall-top-left"></div>
+        <div class="plan-wall wall-top-right"></div>
+        <div class="plan-wall wall-hall-bottom"></div>
+        <div class="plan-wall wall-center"></div>
+        <div class="plan-wall wall-bar-divider"></div>
+    `;
+
+    const toiletM = document.createElement('div');
+    toiletM.className = 'plan-toilet';
+    toiletM.style.left = '67%';
+    toiletM.style.top = '1.8%';
+    toiletM.textContent = 'ТУАЛЕТ M';
+
+    const toiletW = document.createElement('div');
+    toiletW.className = 'plan-toilet';
+    toiletW.style.left = '77%';
+    toiletW.style.top = '1.8%';
+    toiletW.textContent = 'ТУАЛЕТ Ж';
+
+    const upperArcade = addZoneClick(document.createElement('div'), 'upper_arcade');
+    upperArcade.className = 'plan-zone plan-upper-arcade';
+    upperArcade.innerHTML = '<strong>Keine Online-Reservierung</strong>';
+    upperArcade.classList.add('plan-not-bookable');
+
+    const hallArcade = addZoneClick(document.createElement('div'), 'arcade');
+    hallArcade.className = 'plan-zone plan-hall-arcade';
+    hallArcade.innerHTML = '<strong>Keine Online-Reservierung</strong>';
+    hallArcade.classList.add('plan-not-bookable');
+
+    const indoor = addZoneClick(document.createElement('div'), 'indoor');
+    indoor.className = 'plan-zone plan-hall';
+    indoor.innerHTML = '';
+    reservationZoneSchema.indoor.resources.forEach((resource, index) => {
+        const table = makeMapResource(resource, 'indoor', 'plan-table plan-hall-table', `<strong>Стол ${resource.id}</strong><small>4 Plätze</small>`);
+        table.dataset.tableIndex = String(index);
+        indoor.appendChild(table);
+    });
+
+    const kitchen = document.createElement('div');
+    kitchen.className = 'plan-kitchen';
+    kitchen.innerHTML = '<small>Nur Personal</small>';
+
+    const bar = addZoneClick(document.createElement('div'), 'bar');
+    bar.className = 'plan-zone plan-bar';
+    bar.innerHTML = '<strong>Keine Online-Reservierung</strong>';
+    bar.classList.add('plan-not-bookable');
+
+    const extra = addZoneClick(document.createElement('div'), 'indoor_extra');
+    extra.className = 'plan-zone plan-extra';
+    extra.innerHTML = '';
+
+    const terrace = addZoneClick(document.createElement('div'), 'terrace');
+    terrace.className = 'plan-zone plan-terrace';
+    terrace.innerHTML = '';
+    reservationZoneSchema.terrace.resources.forEach((resource, index) => {
+        const table = makeMapResource(resource, 'terrace', 'plan-table plan-terrace-table', `<strong>Table T${resource.id}</strong><small>Frei</small>`);
+        const row = Math.floor(index / 3);
+        const column = index % 3;
+        table.style.left = `${7 + column * 18}%`;
+        table.style.top = row === 0 ? '47%' : 'auto';
+        table.style.bottom = row === 1 ? '-3%' : 'auto';
+        terrace.appendChild(table);
+    });
+
+    const entranceLeft = document.createElement('div');
+    entranceLeft.className = 'plan-entrance plan-entrance-left';
+    entranceLeft.textContent = 'ВХОД';
+    const entranceRight = document.createElement('div');
+    entranceRight.className = 'plan-entrance plan-entrance-right';
+    entranceRight.textContent = 'ВХОД';
+    const garden = document.createElement('div');
+    garden.className = 'plan-garden';
+    garden.textContent = 'Gehweg / Fußgängerbereich';
+
+    floor.append(toiletM, toiletW, upperArcade, hallArcade, indoor, kitchen, bar, extra, terrace, entranceLeft, entranceRight, garden);
+    layout.appendChild(floor);
+
+    schemeEl.appendChild(layout);
+    schema.resources.forEach((resource) => listEl.appendChild(createResourceButton(resource, true)));
+
+    if (selectedValue !== 'auto') {
+        const selectedBusy = busyMap.get(Number(selectedValue));
+        if (selectedBusy) setSelectedReservationResource('auto');
+    }
+}
+
+function initReservationScheme() {
+    const dateEl = document.getElementById('resDate');
+    const timeEl = document.getElementById('resTime');
+    const zoneEl = document.getElementById('resZone');
+    if (!dateEl || !timeEl || !zoneEl) return;
+    const winterNotice = document.getElementById('terraceWinterNotice');
+
+    const updateWinterNotice = () => {
+        if (winterNotice) {
+            winterNotice.classList.toggle('d-none', zoneEl.value !== 'terrace');
+        }
+    };
+    updateWinterNotice();
+
+    document.querySelectorAll('[data-zone-option]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const zoneName = button.dataset.zoneOption;
+            zoneEl.value = zoneName;
+            document.querySelectorAll('[data-zone-option]').forEach((item) => {
+                const active = item === button;
+                item.classList.toggle('active', active);
+                item.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+            setSelectedReservationResource('auto');
+            renderReservationScheme();
+            fetchReservationAvailability();
+            updateWinterNotice();
+        });
+    });
+
+    zoneEl.addEventListener('change', () => {
+        setSelectedReservationResource('auto');
+        renderReservationScheme();
+        fetchReservationAvailability();
+    });
+    dateEl.addEventListener('change', () => {
+        setSelectedReservationResource('auto');
+        window.setTimeout(fetchReservationAvailability, 50);
+    });
+    timeEl.addEventListener('change', () => {
+        setSelectedReservationResource('auto');
+        fetchReservationAvailability();
+    });
+    setSelectedReservationResource('auto');
+    renderReservationScheme();
+}
+
 async function reserveTable(event) {
     if (event) event.preventDefault();
     if (_reservationSubmissionInFlight) return;
@@ -553,9 +978,13 @@ async function reserveTable(event) {
 }
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initReservationTimePicker);
+    document.addEventListener('DOMContentLoaded', () => {
+        initReservationTimePicker();
+        initReservationScheme();
+    });
 } else {
     initReservationTimePicker();
+    initReservationScheme();
 }
 
 async function cancelBookingById(bookingIdArg) {
@@ -1857,7 +2286,7 @@ function restoreCartWithinTwoMinutes() {
 
 
 const TAVERNA_TAX_INFO = {
-    steuernummer: '145/205/01127',
+    steuernummer: '',
     mwstRate: 0.19,
     kassenseriennummer: 'WO-3ED7FA44AF2EA20FFBA23DA4F38',
     tseSeriennummer: '883ECE8AA6B2B4AC70E3E678C2E2CD08E7ED171C8BD7A4BB6C088437B7EC0DB5'

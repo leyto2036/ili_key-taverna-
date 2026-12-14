@@ -28,3 +28,4 @@ backups/
 .backup_*/
 instance/*.db
 *.sqlite3
+taverna.db

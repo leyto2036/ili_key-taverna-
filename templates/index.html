@@ -447,7 +447,7 @@
 
     <!-- Корзина модальное -->
     <div class="modal fade" id="cartModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered reservation-modal-dialog">
             <div class="modal-content rounded-4 border-0 p-4">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title fw-bold text-dark"><i class="fas fa-shopping-cart text-warning me-2"></i>{{ t.cart_title }}</h5>
@@ -504,16 +504,13 @@
 
     <!-- Бронирование -->
     <div class="modal fade" id="tablesModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered reservation-modal-dialog">
             <div class="modal-content rounded-4 border-0 p-4">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title fw-bold text-warning"><i class="fas fa-chair me-2"></i>{{ t.tables_modal_title }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="alert alert-success small mb-3">
-                        <i class="fas fa-info-circle me-1"></i> <span id="modalTablesInfoText">{{ t.tables_info }}</span>
-                    </div>
                     <div class="small text-muted mb-3">
                         <div>{{ t.hours_mon }}</div>
                         <div>{{ t.hours_tue }}</div>
@@ -522,27 +519,43 @@
                     </div>
                     <form onsubmit="reserveTable(event)">
                         <div class="mb-3">
-                            <label for="resZone" class="form-label small fw-bold">Зона / Bereich</label>
-                            <select class="form-select" id="resZone" name="zone">
-                                <option value="indoor">Зал (Indoor)</option>
-                                <option value="terrace">Терраса (Terrace)</option>
+                            <label class="form-label small fw-bold d-block">
+                                {{ 'Buchungsbereich' if current_lang == 'de' else ('Booking area' if current_lang == 'en' else 'Зона бронирования') }}
+                            </label>
+                            <div class="reservation-zone-options" role="radiogroup" aria-label="Зона бронирования">
+                                <button type="button" class="reservation-zone-option active" data-zone-option="indoor" role="radio" aria-checked="true">
+                                    {{ 'Taverna-Hauptsaal' if current_lang == 'de' else ('Taverna hall' if current_lang == 'en' else 'Таверна зал') }}
+                                </button>
+                                <button type="button" class="reservation-zone-option" data-zone-option="terrace" role="radio" aria-checked="false">
+                                    {{ 'Terrasse' if current_lang == 'de' else ('Terrace' if current_lang == 'en' else 'Тераса') }}
+                                </button>
+                            </div>
+                            <select class="d-none" id="resZone" name="zone" aria-label="Зона бронирования">
+                                <option value="indoor">Таверна зал</option>
+                                <option value="terrace">Тераса</option>
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label for="resTable" class="form-label small fw-bold">Столик / Tisch</label>
-                            <select class="form-select" id="resTable" name="table_number">
-                                <option value="auto">Любой свободный (1–10)</option>
-                                <option value="1">Столик №1</option>
-                                <option value="2">Столик №2</option>
-                                <option value="3">Столик №3</option>
-                                <option value="4">Столик №4</option>
-                                <option value="5">Столик №5</option>
-                                <option value="6">Столик №6</option>
-                                <option value="7">Столик №7</option>
-                                <option value="8">Столик №8</option>
-                                <option value="9">Столик №9</option>
-                                <option value="10">Столик №10</option>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                <label class="form-label small fw-bold mb-0">Выбор места / Tisch wählen</label>
+                                <div class="reservation-legend small">
+                                    <span><i class="reservation-dot free"></i>Свободно</span>
+                                    <span><i class="reservation-dot occupied"></i>Занято</span>
+                                    <span><i class="reservation-dot selected"></i>Выбрано</span>
+                                </div>
+                            </div>
+                            <div id="reservationScheme" class="reservation-scheme" aria-live="polite"></div>
+                            <div id="reservationSeatList" class="reservation-seat-list mt-2"></div>
+                            <select class="d-none" id="resTable" name="table_number" aria-label="Выбранное место">
+                                <option value="auto">Любое свободное место</option>
                             </select>
+                            <div id="reservationOccupancyStatus" class="small text-muted mt-2"></div>
+                            <div id="terraceWinterNotice" class="alert alert-warning small mt-2 mb-0 d-none">
+                                {{ 'Die Terrasse liegt im Freien am Gehweg/Fußgängerbereich. Platz ist begrenzt.' if current_lang == 'de' else ('The terrace is outdoors in a pedestrian walkway area. Space is limited.' if current_lang == 'en' else 'Терраса находится под открытым небом в проходной пешеходной зоне. Места ограничены.') }}
+                                {% if terrace_winter_warning %}
+                                {{ 'Im Winter kann es auf der Terrasse kalt sein.' if current_lang == 'de' else ('It can be cold on the terrace in winter.' if current_lang == 'en' else 'Зимой на террасе может быть прохладно.') }}
+                                {% endif %}
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label for="resDate" class="form-label small fw-bold">{{ t.date_label }}</label>
@@ -563,7 +576,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="resPersons" class="form-label small fw-bold">{{ t.persons_label }}</label>
-                            <input type="number" class="form-control" min="1" max="10" value="2" required id="resPersons">
+                            <input type="number" class="form-control" min="1" max="25" value="2" required id="resPersons">
                         </div>
                         <div id="reserveFeedback" class="small text-danger mb-2"></div>
                         <button type="submit" class="btn btn-warning w-100 fw-bold text-dark py-2">{{ t.reserve_submit }}</button>
@@ -653,6 +666,7 @@
                         <span class="d-block mb-1"><i class="fas fa-user-tie me-1"></i> Inhaber / Verantwortlich: {{ legal_owner or '[Name des Inhabers eintragen]' }}</span>
                         <span class="d-block mb-1"><i class="fas fa-location-dot me-1"></i> {{ legal_address or t.legal_address }}</span>
                         <span class="d-block mb-1"><i class="fas fa-phone me-1"></i> Tel.: {{ venue_phone or '[Telefon eintragen]' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-fax me-1"></i> Fax: {{ legal_fax or '[Fax eintragen]' }}</span>
                         <span class="d-block mb-1"><i class="fas fa-envelope me-1"></i> {{ venue_email or '[E-Mail eintragen]' }}</span>
                         {% if legal_register %}<span class="d-block mb-1">Registergericht / Nummer: {{ legal_register }}</span>{% endif %}
                         <span class="d-block text-warning mb-1">Steuernummer: {{ legal_tax_number or '[eintragen]' }}</span>
@@ -689,6 +703,7 @@
         window.TAVERNA_KITCHEN_OPEN = {{ kitchen_open_now|tojson }};
         window.TAVERNA_RESERVATION_HOURS = {{ reservation_hours|tojson }};
         window.TAVERNA_RESERVATION_DURATION_MINUTES = {{ reservation_duration_minutes|tojson }};
+        window.TERRACE_WINTER_WARNING = {{ terrace_winter_warning|tojson }};
         window.TAVERNA_TIMEZONE = {{ venue_timezone|tojson }};
         window.TAVERNA_LANGUAGE = {{ current_lang|tojson }};
     </script>
