@@ -11,7 +11,7 @@ import re
 import time
 from datetime import date, datetime, time as datetime_time, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
-from functools import wraps
+from functools import lru_cache, wraps
 from pathlib import Path
 from urllib.parse import quote_plus, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -604,6 +604,28 @@ LEGACY_MENU_ITEM_NAMES = (
     "Keftedakia", "Bifteki Special", "Calamares", "Exklusiver Grillteller",
     "Gyros Special", "Gemista", "Santorini Platte", "Greek Dessert",
 )
+MENU_PHOTO_ASSIGNMENTS = {
+    "Garides Sakaras": (
+        "/static/media/dishes/available/whatsapp-image-20-04-23-at-19-26-48-9387b247.jpeg",
+        "Gyros Plate",
+    ),
+    "Gyros": (
+        "/static/media/dishes/available/whatsapp-image-2026-04-23-at-19-6-48-d9e9c937.jpeg",
+        "Exklusiver Grillteller",
+    ),
+    "Tsipoura": (
+        "/static/media/dishes/available/whatsapp-image-2026-0-23-at-19-26-48-75e7ba1f.jpeg",
+        "Moussaka Classic",
+    ),
+    "Souvlaki": (
+        "/static/media/dishes/available/whatsapp-image-2026-04-at-19-26-48-697d8267.jpeg",
+        "Bifteki Feta",
+    ),
+    "Melintzanes kai Kolokithakia": (
+        "/static/media/dishes/available/whatsapp-image-2026-04-2-at-19-26-48-349b1873.jpeg",
+        "Griechischer Bauernsalat",
+    ),
+}
 MENU_IMAGES = [
     "/static/images/sorted/showcase/menu-drinks-part1-01.jpg",
     "/static/images/sorted/showcase/menu-drinks-part2-01.jpg",
@@ -662,6 +684,21 @@ GALLERY_PHOTOS = (
         "folder": "Terrasse",
     },
 )
+
+GALLERY_EXCLUDED_PHOTO_PATHS = {
+    "images/opening-hours/taverna-delivery/photo_2026-04-26_17-41-32.jpg",
+}
+
+
+@lru_cache(maxsize=1024)
+def _cached_photo_digest(path: str, modified_ns: int, size: int, changed_ns: int) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as image_file:
+        for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 LINKS = {
     "maps": "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJoaYxZBTfnUcRTbUsyCEoArQ",
     "lieferando": "https://www.lieferando.de/en/menu/taverna-yamas-munchen",
@@ -757,9 +794,20 @@ def inject_globals():
                     "items": chunk,
                 })
 
+    moved_legacy_photo_ids = set()
+    for item_name, (image_url, legacy_name) in MENU_PHOTO_ASSIGNMENTS.items():
+        if any(item.image_url == image_url for item in items_by_name.get(item_name, ())):
+            moved_legacy_photo_ids.update(
+                item.id for item in items_by_name.get(legacy_name, ())
+                if not (item.image_url or "").strip()
+            )
+
     extra_photo_items = []
     for db_item in available_items:
-        if db_item.id not in catalog_item_ids_with_menu:
+        if (
+            db_item.id not in catalog_item_ids_with_menu
+            and db_item.id not in moved_legacy_photo_ids
+        ):
             presented = present_menu_item(db_item, "food")
             extra_photo_items.append(presented)
     for chunk_index in range(0, len(extra_photo_items), 5):
@@ -2143,6 +2191,17 @@ def initialize_database():
                 )
             elif (existing.image_url or "").strip() == "/static/images/logo_yamas.png":
                 existing.image_url = ""
+        for item_name, (image_url, legacy_name) in MENU_PHOTO_ASSIGNMENTS.items():
+            item = MenuItem.query.filter_by(name=item_name).first()
+            if item is None:
+                continue
+            if (item.image_url or "").strip() in {"", "/static/images/logo_yamas.png"}:
+                item.image_url = image_url
+            if (item.image_url or "").strip() != image_url:
+                continue
+            legacy_item = MenuItem.query.filter_by(name=legacy_name).first()
+            if legacy_item and (legacy_item.image_url or "").strip() == image_url:
+                legacy_item.image_url = ""
         for zone in ("indoor", "terrace"):
             for table_number in range(1, 11):
                 if db.session.get(ReservationTableLock, (zone, table_number)) is None:
@@ -2478,7 +2537,62 @@ def photo_gallery_page():
         {"key": "dishes-questionable", "title": "Gerichte mit unbestätigter Verfügbarkeit", "items": []},
     ]
     sections_by_key = {section["key"]: section for section in gallery_sections}
-    static_root = Path(app.static_folder)
+    static_root = Path(app.static_folder or "static").resolve()
+    site_photo_paths = {
+        item["filename"] for item in GALLERY_PHOTOS
+    }
+    site_photo_paths.add("images/sorted/showcase/hall-table-setting-01.jpg")
+    site_photo_paths.update(
+        image_path.removeprefix("/static/")
+        for image_path in MENU_IMAGES
+        if image_path.startswith("/static/")
+    )
+    site_photo_urls = {f"/static/{path}" for path in site_photo_paths}
+    for (image_url,) in MenuItem.query.filter_by(is_available=True).with_entities(
+        MenuItem.image_url
+    ):
+        if image_url:
+            site_photo_urls.add(image_url.strip())
+    for (image_url,) in ContentBlock.query.filter(
+        ContentBlock.is_published.is_(True),
+        ContentBlock.image_url.isnot(None),
+    ).with_entities(ContentBlock.image_url):
+        if image_url:
+            site_photo_urls.add(image_url.strip())
+
+    def resolve_static_photo(image_url):
+        image_url = (image_url or "").strip()
+        if image_url.startswith("/static/"):
+            image_url = image_url.removeprefix("/static/")
+        else:
+            image_url = image_url.lstrip("/")
+        image_path = (static_root / image_url).resolve()
+        if image_path.is_relative_to(static_root) and image_path.is_file():
+            return image_path
+        return None
+
+    def photo_digest(image_path):
+        stat = image_path.stat()
+        return _cached_photo_digest(
+            str(image_path), stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns
+        )
+
+    excluded_photo_digests = set()
+    for filename in GALLERY_EXCLUDED_PHOTO_PATHS:
+        image_path = resolve_static_photo(filename)
+        if image_path:
+            excluded_photo_digests.add(photo_digest(image_path))
+
+    site_photo_digests = set()
+    for image_url in site_photo_urls:
+        if Path(image_url).name.lower() == "logo_yamas.png":
+            continue
+        image_path = resolve_static_photo(image_url)
+        if image_path:
+            site_photo_digests.add(photo_digest(image_path))
+
+    gallery_photo_digests = set()
+    logo_photo_digests = set()
     existing_section_by_folder = {
         "Innenraum": "interior",
         "Terrasse": "terrace-facade",
@@ -2486,18 +2600,36 @@ def photo_gallery_page():
     }
 
     def add_photo(section_key, filename, folder, title):
-        image_path = static_root / filename
-        if image_path.is_file():
-            image_url = url_for("static", filename=filename)
-            items = sections_by_key[section_key]["items"]
-            if any(item.get("kind") == "photo" and item.get("url") == image_url for item in items):
+        image_path = resolve_static_photo(filename)
+        if not image_path:
+            return
+        image_url = url_for("static", filename=filename)
+        items = sections_by_key[section_key]["items"]
+        if any(item.get("kind") == "photo" and item.get("url") == image_url for item in items):
+            return
+
+        digest = photo_digest(image_path)
+        if digest in excluded_photo_digests:
+            return
+        if section_key == "logo":
+            if digest in logo_photo_digests:
                 return
-            items.append({
-                "kind": "photo",
-                "url": image_url,
-                "folder": folder,
-                "note": title,
-            })
+            logo_photo_digests.add(digest)
+        else:
+            if (
+                digest in site_photo_digests
+                or digest in gallery_photo_digests
+                or digest in logo_photo_digests
+            ):
+                return
+            gallery_photo_digests.add(digest)
+
+        items.append({
+            "kind": "photo",
+            "url": image_url,
+            "folder": folder,
+            "note": title,
+        })
 
     def add_video(section_key, filename, folder, title):
         media_path = static_root / filename

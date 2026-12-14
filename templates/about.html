@@ -17,30 +17,10 @@
             object-fit: cover;
         }
 
-        .about-photo-image {
-            display: block;
-            width: 100%;
-            height: clamp(240px, 24vw, 340px);
-            object-fit: cover;
-        }
-
-        .about-photo-card {
-            transition: transform 180ms ease, box-shadow 180ms ease;
-        }
-
-        .about-photo-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 1rem 2rem rgba(0, 0, 0, .2);
-        }
-
         @media (max-width: 575.98px) {
             .about-hero-image {
                 height: 260px;
                 min-height: 260px;
-            }
-
-            .about-photo-image {
-                height: 250px;
             }
         }
     </style>
@@ -95,75 +75,106 @@
         </div>
     </section>
 
-    <section aria-labelledby="about-spaces-title">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-            <div>
-                <p class="text-warning text-uppercase fw-bold small mb-1">Taverna Yamas</p>
-                <h2 id="about-spaces-title" class="h3 fw-bold mb-0">Einblicke in unsere Taverne</h2>
-                <p class="text-white-50 mt-2 mb-0">
-                    Entdecken Sie den Gastraum, liebevoll gedeckte Tische und unsere Terrasse – verschiedene Plätze für entspannte Stunden und gute Gespräche.
-                </p>
+    {% set venue_photos = [
+        {
+            "src": "images/about/taverna-terrace.jpg",
+            "alt": "Sitzplätze auf der Terrasse der Taverna Yamas",
+            "caption": "Unsere Terrasse"
+        },
+        {
+            "src": "images/about/taverna-exterior.jpg",
+            "alt": "Taverna Yamas und der Außenbereich am Tag",
+            "caption": "Mitten in München"
+        },
+        {
+            "src": "images/sorted/showcase/hall-dining-area-01.jpg",
+            "alt": "Gemütlicher Sitzbereich im Gastraum der Taverna Yamas",
+            "caption": "Ein Platz zum Wohlfühlen"
+        },
+        {
+            "src": "images/sorted/showcase/hall-interior-wide-01.jpg",
+            "alt": "Blick durch den Gastraum zum Tresen",
+            "caption": "Unser heller Gastraum"
+        },
+        {
+            "src": "images/sorted/details/hall-dining-alt-01.jpg",
+            "alt": "Mehrere Sitzbereiche im Gastraum",
+            "caption": "Platz für gemeinsame Abende"
+        },
+        {
+            "src": "images/sorted/details/hall-arch-table-01.jpg",
+            "alt": "Tische und Durchgang zum Thekenbereich",
+            "caption": "Mit Liebe vorbereitet"
+        },
+        {
+            "src": "images/sorted/showcase/hall-table-setting-01.jpg",
+            "alt": "Gedeckter Tisch im Innenraum der Taverna Yamas",
+            "caption": "Ein gedeckter Tisch"
+        },
+        {
+            "src": "images/sorted/showcase/taverna-terrace-wide-01.jpg",
+            "alt": "Lange Tische auf der Terrasse der Taverna Yamas",
+            "caption": "Draußen zusammensitzen"
+        },
+        {
+            "src": "images/sorted/details/taverna-terrace-reserve-01.jpg",
+            "alt": "Sitzplätze auf der überdachten Terrasse",
+            "caption": "Ein geschützter Platz im Freien"
+        }
+    ] %}
+    <section aria-labelledby="venue-photo-title">
+        <div class="venue-photo-widget" data-venue-photo-carousel>
+            <div class="venue-photo-header">
+                <div>
+                    <p class="text-warning text-uppercase fw-bold small mb-1">Taverna Yamas</p>
+                    <h2 id="venue-photo-title" class="h3 fw-bold mb-0">Fotos unserer Taverne</h2>
+                </div>
+                <output class="venue-photo-counter" data-venue-photo-counter aria-live="polite">
+                    1 / {{ venue_photos|length }}
+                </output>
             </div>
-            <span class="text-white-50">Wir freuen uns auf Ihren Besuch.</span>
-        </div>
-        <div class="row g-3 g-lg-4">
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
-                    <img src="{{ url_for('static', filename='images/about/taverna-terrace.jpg') }}"
-                         alt="Sitzplätze auf der Terrasse der Taverna Yamas"
-                         class="about-photo-image" loading="lazy" decoding="async">
-                    <div class="p-3 p-md-4">
-                        <h3 class="h5 fw-bold mb-1">Unsere Terrasse</h3>
-                        <p class="text-muted small mb-0">Ein geschützter Platz im Freien für entspannte Stunden und griechische Gastfreundschaft.</p>
-                    </div>
-                </article>
+            <div class="venue-photo-progress" aria-hidden="true">
+                {% for photo in venue_photos %}
+                <span class="venue-photo-progress-segment{% if loop.first %} is-active{% endif %}"
+                      data-venue-photo-progress></span>
+                {% endfor %}
             </div>
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
-                    <img src="{{ url_for('static', filename='images/about/taverna-exterior.jpg') }}"
-                         alt="Taverna Yamas und der Außenbereich am Tag"
-                         class="about-photo-image" loading="lazy" decoding="async">
-                    <div class="p-3 p-md-4">
-                        <h3 class="h5 fw-bold mb-1">Mitten in München</h3>
-                        <p class="text-muted small mb-0">Finden Sie uns und planen Sie Ihre Route direkt über Google Maps.</p>
-                    </div>
-                </article>
+            <div class="venue-photo-stage" data-venue-photo-stage tabindex="0"
+                 aria-label="Fotoansicht. Mit den Pfeiltasten oder per Wischgeste navigieren.">
+                {% for photo in venue_photos %}
+                <figure class="venue-photo-slide" data-venue-photo-slide
+                        {% if not loop.first %}hidden{% endif %}
+                        aria-hidden="{{ 'false' if loop.first else 'true' }}">
+                    <img src="{{ url_for('static', filename=photo.src) }}"
+                         alt="{{ photo.alt }}"
+                         loading="{{ 'eager' if loop.first else 'lazy' }}"
+                         decoding="async">
+                    <figcaption>{{ photo.caption }}</figcaption>
+                </figure>
+                {% endfor %}
+                <button type="button" class="venue-photo-arrow venue-photo-arrow-prev"
+                        data-venue-photo-prev aria-label="Vorheriges Foto" disabled>
+                    <span aria-hidden="true">&#x2039;</span>
+                </button>
+                <button type="button" class="venue-photo-arrow venue-photo-arrow-next"
+                        data-venue-photo-next aria-label="Nächstes Foto">
+                    <span aria-hidden="true">&#x203A;</span>
+                </button>
             </div>
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
-                    <img src="{{ url_for('static', filename='images/sorted/showcase/hall-dining-area-01.jpg') }}"
-                         alt="Gemütlicher Sitzbereich im Gastraum der Taverna Yamas"
-                         class="about-photo-image" loading="lazy" decoding="async">
-                    <div class="p-3 p-md-4">
-                        <h3 class="h5 fw-bold mb-1">Ein Platz zum Wohlfühlen</h3>
-                        <p class="text-muted small mb-0">Warme Beleuchtung und ein einladender Tisch machen den Gastraum zum Ort für gemeinsame Abende.</p>
-                    </div>
-                </article>
-            </div>
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
-                    <img src="{{ url_for('static', filename='images/sorted/showcase/hall-table-setting-01.jpg') }}"
-                         alt="Gedeckter Tisch im Innenraum der Taverna Yamas"
-                         class="about-photo-image" loading="lazy" decoding="async">
-                    <div class="p-3 p-md-4">
-                        <h3 class="h5 fw-bold mb-1">Mit Liebe vorbereitet</h3>
-                        <p class="text-muted small mb-0">Gedeckte Tische laden dazu ein, griechische Küche in guter Gesellschaft zu genießen.</p>
-                    </div>
-                </article>
-            </div>
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="about-photo-card bg-white text-dark rounded-4 overflow-hidden shadow-sm h-100">
-                    <img src="{{ url_for('static', filename='images/sorted/showcase/taverna-terrace-wide-01.jpg') }}"
-                         alt="Weitblick auf Sitzplätze im Außenbereich der Taverna Yamas"
-                         class="about-photo-image" loading="lazy" decoding="async">
-                    <div class="p-3 p-md-4">
-                        <h3 class="h5 fw-bold mb-1">Draußen zusammensitzen</h3>
-                        <p class="text-muted small mb-0">Auch im Außenbereich ist Platz für eine entspannte Pause und schöne gemeinsame Momente.</p>
-                    </div>
-                </article>
-            </div>
+            <nav class="venue-photo-dots" aria-label="Fotoauswahl">
+                {% for photo in venue_photos %}
+                <button type="button"
+                        class="venue-photo-dot{% if loop.first %} is-active{% endif %}"
+                        data-venue-photo-index="{{ loop.index0 }}"
+                        aria-label="Foto {{ loop.index }}: {{ photo.caption }}"
+                        aria-current="{{ 'true' if loop.first else 'false' }}">
+                    <span class="visually-hidden">{{ loop.index }}</span>
+                </button>
+                {% endfor %}
+            </nav>
         </div>
     </section>
 </main>
+<script src="{{ url_for('static', filename='js/venue-photos.js') }}" defer></script>
 </body>
 </html>

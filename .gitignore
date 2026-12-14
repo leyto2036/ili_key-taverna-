@@ -22,3 +22,9 @@ instance/out_of_stock.json
 instance/*.db
 instance/*.db.*
 instance/*.backup*
+backups/
+
+backups/
+.backup_*/
+instance/*.db
+*.sqlite3

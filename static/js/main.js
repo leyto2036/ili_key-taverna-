@@ -2177,14 +2177,133 @@ function removeCartItem(index, removeWholeRow = true) {
 
 
 /* === TAVERNA MOBILE UX, PICKUP/WOLT SWAP, THEME BULB, BAR & CART CONTROLS === */
+const TAVERNA_THEME_OVERRIDE_KEY = 'taverna_theme_override';
+const TAVERNA_THEME_DAY_START_MINUTE = 6 * 60;
+const TAVERNA_BERLIN_CLOCK = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+});
+
+function getTavernaBerlinClock(date) {
+    const parts = {};
+    TAVERNA_BERLIN_CLOCK.formatToParts(date).forEach(({ type, value }) => {
+        parts[type] = value;
+    });
+    return {
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+        hour: Number(parts.hour),
+        minute: Number(parts.minute)
+    };
+}
+
+function getTavernaBerlinDateKey(year, month, day) {
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getTavernaApproxNightfallMinute(year, month, day) {
+    const dayOfYear = Math.floor(
+        (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000
+    ) + 1;
+    const daysInYear = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
+    const angle = 2 * Math.PI * (dayOfYear - 1) / daysInYear;
+    const equationOfTime = 229.18 * (
+        0.000075
+        + 0.001868 * Math.cos(angle)
+        - 0.032077 * Math.sin(angle)
+        - 0.014615 * Math.cos(2 * angle)
+        - 0.040849 * Math.sin(2 * angle)
+    );
+    const solarDeclination = (
+        0.006918
+        - 0.399912 * Math.cos(angle)
+        + 0.070257 * Math.sin(angle)
+        - 0.006758 * Math.cos(2 * angle)
+        + 0.000907 * Math.sin(2 * angle)
+        - 0.002697 * Math.cos(3 * angle)
+        + 0.00148 * Math.sin(3 * angle)
+    );
+    const latitude = 48.137 * Math.PI / 180;
+    const zenith = 90.833 * Math.PI / 180;
+    const cosineHourAngle = (
+        Math.cos(zenith) - Math.sin(latitude) * Math.sin(solarDeclination)
+    ) / (Math.cos(latitude) * Math.cos(solarDeclination));
+    const hourAngleDegrees = Math.acos(
+        Math.max(-1, Math.min(1, cosineHourAngle))
+    ) * 180 / Math.PI;
+
+    // Estimate Munich sunset in UTC; Intl applies the Berlin winter/summer offset.
+    const sunsetUtcMinute = 720 + 4 * (hourAngleDegrees - 11.575) - equationOfTime;
+    const sunsetDate = new Date(
+        Date.UTC(year, month - 1, day) + sunsetUtcMinute * 60 * 1000
+    );
+    const sunset = getTavernaBerlinClock(sunsetDate);
+    return sunset.hour * 60 + sunset.minute + 10; // Allow a short twilight buffer.
+}
+
+function getTavernaThemeSchedule(now = new Date()) {
+    const clock = getTavernaBerlinClock(now);
+    const minuteOfDay = clock.hour * 60 + clock.minute;
+    const sunsetMinute = getTavernaApproxNightfallMinute(
+        clock.year,
+        clock.month,
+        clock.day
+    );
+    const isDark = minuteOfDay < TAVERNA_THEME_DAY_START_MINUTE
+        || minuteOfDay >= sunsetMinute;
+    let periodDate = getTavernaBerlinDateKey(clock.year, clock.month, clock.day);
+    let period = isDark ? 'night' : 'day';
+
+    if (minuteOfDay < TAVERNA_THEME_DAY_START_MINUTE) {
+        const previousDate = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - 1));
+        periodDate = getTavernaBerlinDateKey(
+            previousDate.getUTCFullYear(),
+            previousDate.getUTCMonth() + 1,
+            previousDate.getUTCDate()
+        );
+    }
+
+    return {
+        mode: isDark ? 'dark' : 'light',
+        periodKey: `${periodDate}:${period}`
+    };
+}
+
+function getTavernaThemeOverride(periodKey) {
+    const storedValue = tavernaStorageGet(TAVERNA_THEME_OVERRIDE_KEY);
+    if (!storedValue) return null;
+
+    let override;
+    try {
+        override = JSON.parse(storedValue);
+    } catch (error) {
+        console.warn('Ignoring invalid saved theme override.', error);
+        tavernaStorageSet(TAVERNA_THEME_OVERRIDE_KEY, '');
+        return null;
+    }
+
+    if (
+        !override
+        || !['dark', 'light'].includes(override.mode)
+        || override.periodKey !== periodKey
+    ) {
+        tavernaStorageSet(TAVERNA_THEME_OVERRIDE_KEY, '');
+        return null;
+    }
+    return override;
+}
+
 function applyTavernaThemeMode(mode) {
     const targetMode = mode === 'dark' ? 'dark' : 'light';
     document.body.setAttribute('data-theme', targetMode);
     document.body.classList.toggle('dark-theme', targetMode === 'dark');
     document.body.classList.toggle('light-theme', targetMode === 'light');
-    try {
-        tavernaStorageSet('taverna_theme_mode', targetMode);
-    } catch (e) {}
     const bulb = document.getElementById('themeBulbToggle');
     if (bulb) {
         bulb.textContent = targetMode === 'dark' ? '💡' : '🌙';
@@ -2192,9 +2311,21 @@ function applyTavernaThemeMode(mode) {
     }
 }
 
+function syncTavernaThemeToSchedule() {
+    const schedule = getTavernaThemeSchedule();
+    const override = getTavernaThemeOverride(schedule.periodKey);
+    applyTavernaThemeMode(override ? override.mode : schedule.mode);
+}
+
 function toggleTavernaTheme() {
     const current = document.body.getAttribute('data-theme') || 'light';
-    applyTavernaThemeMode(current === 'light' ? 'dark' : 'light');
+    const mode = current === 'light' ? 'dark' : 'light';
+    const schedule = getTavernaThemeSchedule();
+    tavernaStorageSet(TAVERNA_THEME_OVERRIDE_KEY, JSON.stringify({
+        mode,
+        periodKey: schedule.periodKey
+    }));
+    applyTavernaThemeMode(mode);
 }
 
 function syncAllPositionCountersFromCart() {
@@ -2328,11 +2459,16 @@ function mountBarPositionControls() {
 
 (function initTavernaUiControls() {
     function runInit() {
-        let saved = null;
-        try {
-            saved = tavernaStorageGet('taverna_theme_mode');
-        } catch (e) {}
-        applyTavernaThemeMode(saved === 'dark' ? 'dark' : 'light');
+        syncTavernaThemeToSchedule();
+        if (!window.__tavernaThemeScheduleInterval) {
+            window.__tavernaThemeScheduleInterval = window.setInterval(
+                syncTavernaThemeToSchedule,
+                60 * 1000
+            );
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) syncTavernaThemeToSchedule();
+            });
+        }
         mountBarCardMediaAndCategories();
         mountBarPositionControls();
 
