@@ -162,11 +162,12 @@
                                     </div>
                                     <p class="album-tease">{{ item.desc or '' }}</p>
                                     <div class="dish-qty-slot album-order-slot"
+                                                 data-no-album-swipe
                                          data-ty-canon-name="{{ item.name|e }}"
                                          onclick="event.stopPropagation();">
                                         <button type="button" class="btn btn-sm btn-outline-secondary"
                                                 data-ty-canon-name="{{ item.name|e }}"
-                                                onclick="changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1, {{ item.id }})"
+                                                        onclick="event.stopPropagation(); changeDishQty('{{ item.name|e }}', '{{ item.price|e }}', -1, {{ item.id }})"
                                                 aria-label="Eine Portion {{ item.name }} entfernen">−</button>
                                         <span class="dish-qty-big is-empty px-1"
                                               data-dish-qty="{{ item.name|e }}"
@@ -175,7 +176,7 @@
                                         <button type="button" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap"
                                                 data-canonical-name="{{ item.name|e }}"
                                                 data-ty-canon-name="{{ item.name|e }}"
-                                                onclick="albumAddDish(event, '{{ item.name|e }}', '{{ item.price|e }}', {{ item.id }}, {{ 'true' if group.adult else 'false' }})"
+                                                onclick="event.stopPropagation(); albumAddDish(event, '{{ item.name|e }}', '{{ item.price|e }}', {{ item.id }}, {{ 'true' if group.adult else 'false' }})"
                                                 aria-label="In den Warenkorb: {{ item.name }}">
                                             <i class="fas fa-cart-plus me-1"></i>In den Warenkorb
                                         </button>

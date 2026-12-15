@@ -35,6 +35,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 CENT = Decimal("0.01")
 PICKUP_DISCOUNT = Decimal("0.10")
+MAX_ORDER_ITEM_QUANTITY = 20
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif"}
 
 env_file = BASE_DIR / ".env"
@@ -140,6 +141,39 @@ def _read_bounded_minutes(config_key: str, default: int, maximum: int) -> int:
         app.logger.error("%s must be between 0 and %s; using %s.", config_key, maximum, default)
         return default
     return value
+
+
+def _strict_int(value) -> int:
+    if isinstance(value, bool):
+        raise ValueError("Boolean is not an integer quantity.")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value.strip()):
+        return int(value.strip())
+    raise ValueError("Expected an integer.")
+
+
+def _request_idempotency_key(data, field_name: str) -> str | None:
+    value = request.headers.get("Idempotency-Key") or data.get(field_name) or ""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if not 16 <= len(value) <= 128 or not re.fullmatch(r"[A-Za-z0-9._:-]+", value):
+        return None
+    return value
+
+
+def _bounded_input_text(value, default: str, max_length: int) -> str:
+    if value is None:
+        return default
+    if not isinstance(value, str):
+        raise ValueError("Expected text input.")
+    return value.strip()[:max_length]
+
+
+def _request_payload_hash(payload: dict) -> str:
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 _KITCHEN_CUTOFF_MINUTES = _read_bounded_minutes("KITCHEN_CUTOFF_MINUTES", 30, 180)
@@ -1272,6 +1306,45 @@ def _ensure_reservation_table_number_column() -> None:
         app.logger.warning("Could not ensure table_number column: %s", exc)
 
 
+def _ensure_idempotency_columns() -> None:
+    try:
+        from sqlalchemy import inspect, text
+
+        with db.engine.begin() as conn:
+            tables = set(inspect(conn).get_table_names())
+            columns_to_add = {
+                "order": {
+                    "idempotency_key": "VARCHAR(128)",
+                    "idempotency_hash": "VARCHAR(64)",
+                    "checkout_url": "VARCHAR(500)",
+                },
+                "reservation": {
+                    "request_key": "VARCHAR(128)",
+                    "request_hash": "VARCHAR(64)",
+                },
+            }
+            for table, columns in columns_to_add.items():
+                if table not in tables:
+                    continue
+                existing = {column["name"] for column in inspect(conn).get_columns(table)}
+                for column, column_type in columns.items():
+                    if column not in existing:
+                        conn.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {column} {column_type}'))
+            if "order" in tables:
+                conn.execute(text(
+                    'CREATE UNIQUE INDEX IF NOT EXISTS uq_order_idempotency_key '
+                    'ON "order" (idempotency_key)'
+                ))
+            if "reservation" in tables:
+                conn.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_reservation_request_key "
+                    "ON reservation (request_key)"
+                ))
+    except Exception as exc:
+        app.logger.error("Could not ensure request idempotency columns: %s", exc)
+        raise
+
+
 def _table_busy_window(r) -> tuple:
     from datetime import timedelta
     start_dt = _dt.combine(r.reservation_date, r.reservation_time) - timedelta(minutes=60)
@@ -1315,7 +1388,13 @@ def _is_table_busy(
 @app.post("/api/reservations")
 def create_reservation():
     _ensure_reservation_table_number_column()
+    _ensure_idempotency_columns()
     data = request.get_json(silent=True) or request.form
+    if not hasattr(data, "get"):
+        return jsonify(error="Invalid reservation request."), 400
+    request_key = _request_idempotency_key(data, "request_key")
+    if not request_key:
+        return jsonify(error="A valid request idempotency key is required."), 400
     existing_order_id = data.get("order_id")
     if existing_order_id is not None and str(existing_order_id).strip().isdigit():
         existing_order = Order.query.get(int(str(existing_order_id).strip()))
@@ -1326,23 +1405,62 @@ def create_reservation():
     try:
         reservation_date = date.fromisoformat(data.get("date", ""))
         reservation_time = datetime_time.fromisoformat(data.get("time", ""))
-        guests = int(data.get("guests", data.get("persons", "")))
+        guests = _strict_int(data.get("guests", data.get("persons", "")))
     except (TypeError, ValueError):
         return jsonify(error="Укажите корректные дату, время и количество гостей."), 400
 
-    zone = (data.get("zone") or "indoor").strip().lower()
+    try:
+        zone = _bounded_input_text(data.get("zone"), "indoor", 32).lower() or "indoor"
+        raw_stay_until = _bounded_input_text(data.get("stay_until") or data.get("until_time"), "", 16)
+        guest_name = _bounded_input_text(data.get("guest_name") or data.get("name"), "Gast", 80) or "Gast"
+        guest_email = _bounded_input_text(data.get("guest_email") or data.get("email"), "", 120)
+    except ValueError:
+        return jsonify(error="Invalid reservation contact or zone details."), 400
+    raw_table = data.get("table_number")
+    requested_table = None
+    if raw_table not in (None, "", "auto"):
+        try:
+            requested_table = _strict_int(raw_table)
+        except (TypeError, ValueError):
+            return jsonify(error="Некорректный номер столика."), 400
+    request_hash = _request_payload_hash({
+        "date": reservation_date.isoformat(),
+        "time": reservation_time.isoformat(),
+        "guests": guests,
+        "zone": zone,
+        "table_number": requested_table,
+        "stay_until": raw_stay_until,
+        "guest_name": guest_name,
+        "guest_email": guest_email,
+    })
+    existing_reservation = Reservation.query.filter_by(request_key=request_key).first()
+    if existing_reservation:
+        if existing_reservation.request_hash != request_hash:
+            return jsonify(error="This request key was already used for different reservation details.", code="IDEMPOTENCY_KEY_REUSED"), 409
+        return jsonify(
+            id=existing_reservation.id,
+            status=existing_reservation.status,
+            table_number=existing_reservation.table_number,
+            zone=existing_reservation.zone,
+            message="Бронирование уже подтверждено.",
+            idempotent_replay=True,
+        ), 200
+
     local_now = _venue_now()
     if (
         reservation_date < local_now.date()
         or not 1 <= guests <= 25
         or zone not in RESERVATION_BOOKABLE_ZONES
+        or reservation_time.minute % 15 != 0
+        or reservation_time.second != 0
+        or reservation_time.microsecond != 0
+        or reservation_time.tzinfo is not None
     ):
         return jsonify(error="Неверная дата, число гостей или зона."), 400
     requested_start = datetime.combine(reservation_date, reservation_time)
     if requested_start < local_now.replace(tzinfo=None):
         return jsonify(error="Выберите время в будущем."), 400
 
-    raw_stay_until = (data.get("stay_until") or data.get("until_time") or "").strip()
     stay_until_str = ""
     reservation_duration = _RESERVATION_DURATION_MINUTES
     if raw_stay_until:
@@ -1353,6 +1471,8 @@ def create_reservation():
             if end_dt_check <= start_dt_check:
                 return jsonify(error="Время окончания пребывания должно быть позже времени начала брони."), 400
             reservation_duration = (end_dt_check - start_dt_check).total_seconds() / 60
+            if reservation_duration > _RESERVATION_DURATION_MINUTES:
+                return jsonify(error="Die Reservierungsdauer überschreitet das zulässige Zeitfenster.", code="DURATION_EXCEEDED"), 400
             stay_until_str = parsed_until.strftime("%H:%M")
         except ValueError:
             return jsonify(error="Некорректный формат времени окончания пребывания (ожидается ЧЧ:ММ)."), 400
@@ -1369,13 +1489,7 @@ def create_reservation():
             code="OUTSIDE_OPENING_HOURS",
         ), 400
 
-    raw_table = data.get("table_number")
-    requested_table = None
-    if raw_table not in (None, "", "auto"):
-        try:
-            requested_table = int(raw_table)
-        except (TypeError, ValueError):
-            return jsonify(error="Некорректный номер столика."), 400
+    if requested_table is not None:
         if not reservation_resource_is_bookable(zone, requested_table):
             return jsonify(error="Выбранное место недоступно для онлайн-бронирования.", code="NOT_BOOKABLE"), 400
         resource_capacity = RESERVATION_ZONE_CAPACITY[zone][requested_table]["capacity"]
@@ -1394,11 +1508,9 @@ def create_reservation():
         ]
     )
 
-    guest_name = (data.get("guest_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
-    guest_email = (data.get("guest_email") or data.get("email") or "").strip()[:120]
     guest_contact = f"{guest_name} ({guest_email})" if guest_email else guest_name
     from sqlalchemy import update
-    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.exc import IntegrityError, OperationalError
 
     def reservation_lock_error(de, en, ru):
         return {"de": de, "en": en, "ru": ru}.get(session.get("lang", "de"), de)
@@ -1453,10 +1565,28 @@ def create_reservation():
             guests=guests,
             zone=zone,
             table_number=table_number,
+            request_key=request_key,
+            request_hash=request_hash,
             status="confirmed",
         )
         db.session.add(reservation)
         db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        existing_reservation = Reservation.query.filter_by(request_key=request_key).first()
+        if existing_reservation and existing_reservation.request_hash == request_hash:
+            return jsonify(
+                id=existing_reservation.id,
+                status=existing_reservation.status,
+                table_number=existing_reservation.table_number,
+                zone=existing_reservation.zone,
+                message="Бронирование уже подтверждено.",
+                idempotent_replay=True,
+            ), 200
+        if existing_reservation:
+            return jsonify(error="This request key was already used.", code="IDEMPOTENCY_KEY_REUSED"), 409
+        app.logger.exception("Database integrity error while creating reservation.")
+        return jsonify(error="The reservation could not be saved."), 500
     except OperationalError:
         db.session.rollback()
         app.logger.warning("Database was busy while creating a reservation.")
@@ -1548,6 +1678,8 @@ def cancel_reservation(reservation_id: int):
         return jsonify(error="You are not authorized to cancel this reservation."), 403
     if reservation.status == "cancelled":
         return jsonify(id=reservation.id, status=reservation.status, message="Бронь уже отменена.")
+    if reservation.status != "confirmed":
+        return jsonify(error="Only confirmed reservations can be cancelled.", code="INVALID_RESERVATION_STATUS"), 409
 
     reservation.status = "cancelled"
     db.session.commit()
@@ -1684,6 +1816,8 @@ def api_staff_release_reservation(res_id: int):
     if not _is_staff_request():
         return jsonify(error="Unauthorized"), 401
     reservation = Reservation.query.get_or_404(res_id)
+    if reservation.status != "confirmed":
+        return jsonify(error="Only confirmed reservations can be released.", code="INVALID_RESERVATION_STATUS"), 409
     reservation.status = "completed"
     db.session.commit()
     return jsonify(
@@ -1807,7 +1941,13 @@ def create_checkout():
     stripe_key = os.environ.get("STRIPE_SECRET_KEY")
     if not stripe_key:
         return jsonify(error="Online payment is not configured."), 503
+    _ensure_idempotency_columns()
     data = request.get_json(silent=True) or request.form
+    if not hasattr(data, "get"):
+        return jsonify(error="Invalid checkout request."), 400
+    idempotency_key = _request_idempotency_key(data, "idempotency_key")
+    if not idempotency_key:
+        return jsonify(error="A valid request idempotency key is required."), 400
     raw_items = data.get("items", [])
     if isinstance(raw_items, str):
         try:
@@ -1820,13 +1960,41 @@ def create_checkout():
     quantity_by_id = {}
     try:
         for entry in raw_items:
-            item_id = int(entry.get("id"))
-            quantity = int(entry.get("quantity", entry.get("qty", 0)))
-            if quantity < 1 or quantity > 50:
+            if not isinstance(entry, dict):
                 raise ValueError
-            quantity_by_id[item_id] = quantity_by_id.get(item_id, 0) + quantity
+            item_id = _strict_int(entry.get("id"))
+            quantity = _strict_int(entry.get("quantity", entry.get("qty", 0)))
+            if item_id < 1 or quantity < 1 or quantity > MAX_ORDER_ITEM_QUANTITY:
+                raise ValueError
+            accumulated = quantity_by_id.get(item_id, 0) + quantity
+            if accumulated > MAX_ORDER_ITEM_QUANTITY:
+                return jsonify(error=f"Maximum quantity per menu item is {MAX_ORDER_ITEM_QUANTITY}.", code="QUANTITY_LIMIT_EXCEEDED"), 400
+            quantity_by_id[item_id] = accumulated
     except (AttributeError, TypeError, ValueError):
         return jsonify(error="Invalid cart item."), 400
+
+    adult_confirmed = data.get("adult_confirmed") is True or str(data.get("adult_confirmed", "")).strip().lower() in {"true", "1", "yes", "on"}
+    album_combo = data.get("album_combo") is True or str(data.get("album_combo", "")).strip().lower() in {"true", "1", "yes", "on"}
+    try:
+        customer_name = _bounded_input_text(data.get("customer_name") or data.get("name"), "Gast", 80) or "Gast"
+        customer_email = _bounded_input_text(data.get("customer_email") or data.get("email"), "", 120)
+    except ValueError:
+        return jsonify(error="Invalid customer details."), 400
+    request_hash = _request_payload_hash({
+        "items": sorted(quantity_by_id.items()),
+        "adult_confirmed": adult_confirmed,
+        "album_combo": album_combo,
+        "customer_name": customer_name,
+        "customer_email": customer_email,
+    })
+    existing_order = Order.query.filter_by(idempotency_key=idempotency_key).first()
+    if existing_order:
+        if existing_order.idempotency_hash != request_hash:
+            return jsonify(error="This request key was already used for different order details.", code="IDEMPOTENCY_KEY_REUSED"), 409
+        if existing_order.checkout_url:
+            return jsonify(order_id=existing_order.id, checkout_url=existing_order.checkout_url, idempotent_replay=True), 200
+        return jsonify(error="This order is already being processed.", code="ORDER_IN_PROGRESS"), 409
+
     menu_items = {item.id: item for item in MenuItem.query.filter(MenuItem.id.in_(quantity_by_id), MenuItem.is_available.is_(True)).all()}
     if set(menu_items) != set(quantity_by_id):
         return jsonify(error="One or more menu items are unavailable."), 400
@@ -1845,8 +2013,7 @@ def create_checkout():
         for name, _, _ in catalog_items
     }
     has_adult_item = any((menu_items[item_id].name or "").strip() in adult_names for item_id in quantity_by_id)
-    adult_confirmed = bool(data.get("adult_confirmed"))
-    album_combo = bool(data.get("album_combo")) and len(quantity_by_id) >= 6
+    album_combo = album_combo and len(quantity_by_id) >= 6
     if has_adult_item and not adult_confirmed:
         return jsonify(error="Adult confirmation is required for alcoholic items."), 400
     discount_rate = Decimal("0.12") if album_combo else (PICKUP_DISCOUNT if pickup else Decimal("0.00"))
@@ -1854,22 +2021,32 @@ def create_checkout():
     total = subtotal - discount
     if total <= 0:
         return jsonify(error="Order total must be positive."), 400
-    customer_name = (data.get("customer_name") or data.get("name") or "Gast").strip()[:80] or "Gast"
-    customer_email = (data.get("customer_email") or data.get("email") or "").strip()[:120]
     customer_label = f"{customer_name} ({customer_email})" if customer_email else customer_name
     order = Order(user_id=current_user.id if getattr(current_user, "is_authenticated", False) else None, subtotal=subtotal, discount=discount, total=total,
-                  pickup=pickup, status="pending_payment", payment_status="unpaid", payment_provider="stripe")
-    db.session.add(order)
-    db.session.flush()
-    for item_id, quantity in quantity_by_id.items():
-        item = menu_items[item_id]
-        unit = Decimal(item.price)
-        if pickup:
-            unit = (unit * (Decimal("1") - discount_rate)).quantize(CENT, rounding=ROUND_HALF_UP)
-        db.session.add(OrderItem(order=order, menu_item_id=item.id, name=item.name,
-                                 quantity=quantity, price_at_order=Decimal(item.price).quantize(CENT),
-                                 unit_price=unit))
-    db.session.commit()
+                  pickup=pickup, status="pending_payment", payment_status="unpaid", payment_provider="stripe",
+                  idempotency_key=idempotency_key, idempotency_hash=request_hash)
+    from sqlalchemy.exc import IntegrityError
+    try:
+        db.session.add(order)
+        db.session.flush()
+        for item_id, quantity in quantity_by_id.items():
+            item = menu_items[item_id]
+            unit = Decimal(item.price)
+            if pickup:
+                unit = (unit * (Decimal("1") - discount_rate)).quantize(CENT, rounding=ROUND_HALF_UP)
+            db.session.add(OrderItem(order=order, menu_item_id=item.id, name=item.name,
+                                     quantity=quantity, price_at_order=Decimal(item.price).quantize(CENT),
+                                     unit_price=unit))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        existing_order = Order.query.filter_by(idempotency_key=idempotency_key).first()
+        if existing_order and existing_order.idempotency_hash == request_hash and existing_order.checkout_url:
+            return jsonify(order_id=existing_order.id, checkout_url=existing_order.checkout_url, idempotent_replay=True), 200
+        if existing_order:
+            return jsonify(error="This request key was already used or is still processing.", code="IDEMPOTENCY_KEY_REUSED"), 409
+        app.logger.exception("Database integrity error while creating order.")
+        return jsonify(error="The order could not be saved."), 500
     items_lines = "\n".join(
         f"- {quantity}x {menu_items[i_id].name}" for i_id, quantity in quantity_by_id.items()
     )
@@ -1902,13 +2079,19 @@ def create_checkout():
         "line_items[0][quantity]": "1",
     }
     try:
-        response = requests.post("https://api.stripe.com/v1/checkout/sessions", data=payload,
-                                 auth=(stripe_key, ""), timeout=15)
+        response = requests.post(
+            "https://api.stripe.com/v1/checkout/sessions",
+            data=payload,
+            auth=(stripe_key, ""),
+            headers={"Idempotency-Key": f"order-{order.id}"},
+            timeout=15,
+        )
         response.raise_for_status()
         stripe_session = response.json()
         if not stripe_session.get("id") or not stripe_session.get("url"):
             raise ValueError("Stripe did not return a checkout session.")
         order.payment_session_id = stripe_session["id"]
+        order.checkout_url = stripe_session["url"]
         db.session.commit()
     except (requests.RequestException, ValueError, KeyError) as exc:
         app.logger.exception("Stripe checkout creation failed for order %s", order.id)

@@ -1,6 +1,40 @@
 
 let _orderSubmissionInFlight = false;
 let _reservationSubmissionInFlight = false;
+const MAX_CART_ITEM_QUANTITY = 20;
+
+function createRequestKey() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    if (window.crypto?.getRandomValues) {
+        const bytes = window.crypto.getRandomValues(new Uint8Array(24));
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function getRequestKey(storageKey) {
+    try {
+        const existing = window.sessionStorage.getItem(storageKey);
+        if (existing) return existing;
+        const generated = createRequestKey();
+        window.sessionStorage.setItem(storageKey, generated);
+        return generated;
+    } catch (error) {
+        return createRequestKey();
+    }
+}
+
+function rotateRequestKey(storageKey) {
+    try {
+        window.sessionStorage.removeItem(storageKey);
+    } catch (error) {
+        // Continue with an in-memory key when storage is unavailable.
+    }
+    return getRequestKey(storageKey);
+}
+
+let _checkoutRequestKey = getRequestKey('taverna_checkout_request_key');
+let _reservationRequestKey = getRequestKey('taverna_reservation_request_key');
 
 function openPartnerWithCart(event, baseUrl) {
     try {
@@ -153,7 +187,8 @@ function updateCartUI() {
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <strong>${(i.price * i.qty).toFixed(2)} €</strong>
                     <span class="cart-row-actions">
-                        <button type="button" class="cart-dec-btn" title="Уменьшить количество" onclick="event.stopPropagation(); if (typeof removeCartItem === 'function') removeCartItem(${idx}, false);">−</button>
+                    <button type="button" class="cart-dec-btn" title="Уменьшить количество" onclick="event.stopPropagation(); changeCartItemQty(${idx}, -1);">−</button>
+                    <button type="button" class="cart-inc-btn" title="Увеличить количество" ${i.qty >= MAX_CART_ITEM_QUANTITY ? 'disabled' : ''} onclick="event.stopPropagation(); changeCartItemQty(${idx}, 1);">+</button>
                         <button type="button" class="cart-del-btn" title="Удалить блюдо" onclick="event.stopPropagation(); if (typeof removeCartItem === 'function') removeCartItem(${idx}, true);">×</button>
                     </span>
                 </div>
@@ -926,7 +961,8 @@ async function reserveTable(event) {
                 guests: Number(guestsVal) || 2,
                 zone: zoneVal,
                 table_number: tableVal,
-                guest_email: (document.getElementById('resEmail')?.value || '').trim()
+                guest_email: (document.getElementById('resEmail')?.value || '').trim(),
+                request_key: _reservationRequestKey
             })
         });
 
@@ -957,6 +993,7 @@ async function reserveTable(event) {
         }
 
         alert(`Бронь #${data.id} подтверждена! Столик №${data.table_number ?? tableVal} (${data.zone ?? zoneVal}), ${dateVal} ${timeVal}.`);
+        _reservationRequestKey = rotateRequestKey('taverna_reservation_request_key');
         const modalEl = document.getElementById('tablesModal');
         const modal = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
         if (modal) modal.hide();
@@ -1097,6 +1134,16 @@ async function completeOrderAndGenerateReceipt() {
         showError(yamasT('Ungültige Menge im Warenkorb.', 'The cart contains an invalid quantity.', 'В корзине указано неверное количество.'));
         return;
     }
+    const quantityById = new Map();
+    items.forEach(item => quantityById.set(item.id, (quantityById.get(item.id) || 0) + item.quantity));
+    if (Array.from(quantityById.values()).some(quantity => quantity > MAX_CART_ITEM_QUANTITY)) {
+        showError(yamasT(
+            `Maximal ${MAX_CART_ITEM_QUANTITY} Stück pro Artikel.`,
+            `Maximum ${MAX_CART_ITEM_QUANTITY} units per item.`,
+            `Не более ${MAX_CART_ITEM_QUANTITY} шт. одного товара.`
+        ));
+        return;
+    }
     if (feedback) {
         feedback.textContent = '';
         feedback.classList.add('d-none');
@@ -1108,6 +1155,7 @@ async function completeOrderAndGenerateReceipt() {
     });
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const headers = { 'Content-Type': 'application/json' };
+    headers['Idempotency-Key'] = _checkoutRequestKey;
     if (csrfMeta && csrfMeta.content) headers['X-CSRFToken'] = csrfMeta.content;
     try {
         const response = await fetch('/api/checkout', {
@@ -1123,6 +1171,7 @@ async function completeOrderAndGenerateReceipt() {
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
+            if (response.status === 502) _checkoutRequestKey = rotateRequestKey('taverna_checkout_request_key');
             throw new Error(payload.error || `HTTP ${response.status}`);
         }
         if (!payload.checkout_url) {
@@ -1132,6 +1181,7 @@ async function completeOrderAndGenerateReceipt() {
                 'Не удалось начать защищённую оплату.'
             ));
         }
+        _checkoutRequestKey = rotateRequestKey('taverna_checkout_request_key');
         window.location.assign(payload.checkout_url);
     } catch (error) {
         const message = error instanceof TypeError
@@ -1189,7 +1239,12 @@ function changeDishQty(name, priceStr, delta, itemId = null) {
     const parsedId = Number.isInteger(Number(itemId)) && Number(itemId) > 0 ? Number(itemId) : null;
     const idx = cart.findIndex(i => cartItemMatches(i, name, price, parsedId));
     if (delta > 0) {
-        if (idx >= 0) cart[idx].qty += delta;
+        if (!Number.isSafeInteger(delta)) return;
+        const currentQty = cart
+            .filter(item => cartItemMatches(item, name, price, parsedId))
+            .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        if (currentQty + delta > MAX_CART_ITEM_QUANTITY) return;
+        if (idx >= 0) cart[idx].qty = (Number(cart[idx].qty) || 0) + delta;
         else cart.push({
             id: parsedId,
             name,
@@ -1197,7 +1252,7 @@ function changeDishQty(name, priceStr, delta, itemId = null) {
             qty: delta
         });
     } else if (delta < 0 && idx >= 0) {
-        cart[idx].qty += delta;
+        cart[idx].qty = (Number(cart[idx].qty) || 0) + delta;
         if (cart[idx].qty <= 0) cart.splice(idx, 1);
     }
     updateCartUI();
@@ -1428,6 +1483,10 @@ function initMainMenuAlbumStacks() {
     const cards = document.querySelectorAll('.menu-album-card');
     if (!cards.length) return;
 
+    const isAlbumControlTarget = target => Boolean(target?.closest?.(
+        'button, a, input, select, textarea, [role="button"], .dish-qty-slot, [data-dish-qty], [data-no-album-swipe]'
+    ));
+
     let focusCard = null;
     let focusSlides = [];
     let focusIndex = 0;
@@ -1589,21 +1648,44 @@ function initMainMenuAlbumStacks() {
         });
 
         surface?.addEventListener('pointerdown', event => {
-            if (event.target.closest('button, a')) return;
+            if (isAlbumControlTarget(event.target)) {
+                pointerStart = null;
+                event.stopPropagation();
+                return;
+            }
             pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
             surface.setPointerCapture?.(event.pointerId);
         });
         surface?.addEventListener('pointerup', event => {
-            if (!pointerStart) return;
             event.stopPropagation();
+            if (isAlbumControlTarget(event.target)) {
+                pointerStart = null;
+                return;
+            }
+            if (!pointerStart || pointerStart.id !== event.pointerId) return;
             const deltaY = pointerStart.y - event.clientY;
             const deltaX = Math.abs(pointerStart.x - event.clientX);
-            if (deltaX < 90 && deltaY > 42) showSlide(activeIndex + 1);
-            if (deltaX < 90 && deltaY < -42) showSlide(activeIndex - 1);
+            if (deltaY > 42 && deltaY > deltaX * 1.2) showSlide(activeIndex + 1);
+            if (deltaY < -42 && -deltaY > deltaX * 1.2) showSlide(activeIndex - 1);
             pointerStart = null;
         });
         surface?.addEventListener('pointercancel', () => { pointerStart = null; });
+        surface?.addEventListener('touchstart', event => {
+            if (!isAlbumControlTarget(event.target)) return;
+            pointerStart = null;
+            event.stopPropagation();
+        }, { passive: true });
+        surface?.addEventListener('touchend', event => {
+            if (isAlbumControlTarget(event.target)) {
+                pointerStart = null;
+                event.stopPropagation();
+            }
+        }, { passive: true });
+        surface?.addEventListener('click', event => {
+            if (isAlbumControlTarget(event.target)) event.stopPropagation();
+        });
         surface?.addEventListener('wheel', event => {
+            if (isAlbumControlTarget(event.target)) return;
             event.stopPropagation();
             event.preventDefault();
             if (wheelLocked || Math.abs(event.deltaY) < 18) return;
@@ -1612,6 +1694,7 @@ function initMainMenuAlbumStacks() {
             window.setTimeout(() => { wheelLocked = false; }, 420);
         }, { passive: false });
         surface?.addEventListener('keydown', event => {
+            if (isAlbumControlTarget(event.target)) return;
             event.stopPropagation();
             if (event.key === 'ArrowUp' || event.key === 'PageUp') showSlide(activeIndex + 1);
             if (event.key === 'ArrowDown' || event.key === 'PageDown') showSlide(activeIndex - 1);
@@ -1785,16 +1868,21 @@ function initMainMenuAlbumStacks() {
         const albumMenuPages = document.querySelector('.album-menu-pages');
         let pagePointerStart = null;
         albumMenuPages?.addEventListener('pointerdown', event => {
-            if (event.target.closest('.album-card-surface, button, a')) return;
+            pagePointerStart = null;
+            if (event.target.closest('.album-card-surface, button, a, .dish-qty-slot, [data-dish-qty]')) return;
             pagePointerStart = { x: event.clientX, y: event.clientY };
             albumMenuPages.setPointerCapture?.(event.pointerId);
         });
         albumMenuPages?.addEventListener('pointerup', event => {
             if (!pagePointerStart) return;
+            if (event.target.closest('.album-card-surface, button, a, .dish-qty-slot, [data-dish-qty]')) {
+                pagePointerStart = null;
+                return;
+            }
             const deltaY = pagePointerStart.y - event.clientY;
             const deltaX = Math.abs(pagePointerStart.x - event.clientX);
-            if (deltaX < 90 && deltaY > 48) showAlbumPage(albumPageIndex + 1);
-            if (deltaX < 90 && deltaY < -48) showAlbumPage(albumPageIndex - 1);
+            if (deltaY > 48 && deltaY > deltaX * 1.2) showAlbumPage(albumPageIndex + 1);
+            if (deltaY < -48 && -deltaY > deltaX * 1.2) showAlbumPage(albumPageIndex - 1);
             pagePointerStart = null;
         });
         albumMenuPages?.addEventListener('pointercancel', () => { pagePointerStart = null; });
@@ -1871,11 +1959,16 @@ function initMainMenuAlbumStacks() {
         dots.forEach((dot, dotIndex) => { dot.textContent = romanNumber(dotIndex + 1); });
         let galleryStartY = null;
         container.addEventListener('pointerdown', event => {
-            if (event.target.closest('.album-card-surface, button, a')) return;
+            galleryStartY = null;
+            if (event.target.closest('.album-card-surface, button, a, .dish-qty-slot, [data-dish-qty]')) return;
             galleryStartY = event.clientY;
         });
         container.addEventListener('pointerup', event => {
             if (galleryStartY === null) return;
+            if (event.target.closest('.album-card-surface, button, a, .dish-qty-slot, [data-dish-qty]')) {
+                galleryStartY = null;
+                return;
+            }
             const deltaY = galleryStartY - event.clientY;
             if (deltaY > 48) setGalleryPage(galleryIndex + 1, 'down');
             if (deltaY < -48) setGalleryPage(galleryIndex - 1, 'up');
@@ -2439,8 +2532,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const numericPrice = Number.isFinite(price) ? price : 0;
         const existing = targetCart.find(i => cartItemMatches(i, cleanName, numericPrice, parsedId));
+        const currentQty = targetCart
+            .filter(i => cartItemMatches(i, cleanName, numericPrice, parsedId))
+            .reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+        if (currentQty >= MAX_CART_ITEM_QUANTITY) return;
         if (existing) {
-            existing.qty = (Number(existing.qty) || 1) + 1;
+            existing.qty = (Number(existing.qty) || 0) + 1;
             if (existing.id == null && parsedId != null) existing.id = parsedId;
         } else {
             targetCart.push({ id: parsedId, name: cleanName, price: numericPrice, qty: 1 });
@@ -2473,7 +2570,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div>${i.name} (x${i.qty})</div>
                             <strong>${((Number(i.price) || 0) * (Number(i.qty) || 0)).toFixed(2)} €</strong>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-remove-cart-idx="${idx}" data-remove-whole="1" onclick="removeCartItem(${idx}, true)" title="Удалить блюдо">&times;</button>
+                        <div class="cart-row-actions">
+                            <button type="button" class="cart-dec-btn" onclick="changeCartItemQty(${idx}, -1)" title="Decrease quantity">−</button>
+                            <button type="button" class="cart-inc-btn" onclick="changeCartItemQty(${idx}, 1)" title="Increase quantity" ${cartItemQuantity(targetCart, i) >= MAX_CART_ITEM_QUANTITY ? 'disabled' : ''}>+</button>
+                            <button type="button" class="cart-del-btn" data-remove-cart-idx="${idx}" data-remove-whole="1" onclick="removeCartItem(${idx}, true)" title="Remove item">&times;</button>
+                        </div>
                     </div>
                 `).join('');
             }
@@ -2564,6 +2665,26 @@ function _getActiveCartArray() {
     if (typeof cart !== 'undefined' && Array.isArray(cart)) return cart;
     if (Array.isArray(window.cart)) return window.cart;
     return [];
+}
+
+function cartItemQuantity(items, target) {
+    return items
+        .filter(item => cartItemMatches(item, target.name, Number(target.price), target.id == null ? null : Number(target.id)))
+        .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+}
+
+function changeCartItemQty(index, delta) {
+    const activeCart = _getActiveCartArray();
+    const idx = Number(index);
+    if (!Number.isSafeInteger(idx) || idx < 0 || idx >= activeCart.length || !Number.isSafeInteger(delta) || ![-1, 1].includes(delta)) return;
+    const item = activeCart[idx];
+    const currentQuantity = Number(item.qty);
+    if (!Number.isSafeInteger(currentQuantity) || currentQuantity < 1) return;
+    if (delta > 0 && cartItemQuantity(activeCart, item) >= MAX_CART_ITEM_QUANTITY) return;
+    item.qty = currentQuantity + delta;
+    if (item.qty < 1) activeCart.splice(idx, 1);
+    window.cart = activeCart;
+    if (typeof updateCartUI === 'function') updateCartUI();
 }
 
 function removeCartItem(index, removeWholeRow = true) {
