@@ -65,20 +65,20 @@ app.config.update(
     PUBLIC_BASE_URL=os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/"),
     GOOGLE_MAPS_URL=os.environ.get("GOOGLE_MAPS_URL", "").strip(),
     GOOGLE_MAPS_EMBED_URL=os.environ.get("GOOGLE_MAPS_EMBED_URL", "").strip(),
-    VENUE_NAME=(os.environ.get("VENUE_NAME") or "Taverna Yamas").strip(),
-    VENUE_ADDRESS=(os.environ.get("VENUE_ADDRESS") or "Dollmannstraße 27, 81541 München").strip(),
-    VENUE_PHONE=(os.environ.get("VENUE_PHONE") or "089 4483787").strip(),
+    VENUE_NAME=(os.environ.get("VENUE_NAME") or "-------").strip(),
+    VENUE_ADDRESS=(os.environ.get("VENUE_ADDRESS") or "-------").strip(),
+    VENUE_PHONE=(os.environ.get("VENUE_PHONE") or "-------").strip(),
     VENUE_EMAIL=os.environ.get("VENUE_EMAIL", "").strip(),
-    LEGAL_COMPANY_NAME=(os.environ.get("LEGAL_COMPANY_NAME") or "Taverna Yamas").strip(),
-    LEGAL_OWNER=(os.environ.get("LEGAL_OWNER") or "Anush Melikyan").strip(),
-    LEGAL_ADDRESS=(os.environ.get("LEGAL_ADDRESS") or "Dollmannstraße 27, 81541 München").strip(),
-    LEGAL_FAX=(os.environ.get("LEGAL_FAX") or "0800 202 07 702").strip(),
-    LEGAL_REGISTER=os.environ.get("LEGAL_REGISTER", "").strip(),
-    LEGAL_TAX_NUMBER=os.environ.get("LEGAL_TAX_NUMBER", "").strip(),
-    LEGAL_VAT_ID=os.environ.get("LEGAL_VAT_ID", "").strip(),
-    VAT_RATE_DISPLAY=os.environ.get("VAT_RATE_DISPLAY", "").strip(),
-    CASH_REGISTER_NUMBER=os.environ.get("CASH_REGISTER_NUMBER", "").strip(),
-    TSE_SERIAL_NUMBER=os.environ.get("TSE_SERIAL_NUMBER", "").strip(),
+    LEGAL_COMPANY_NAME=(os.environ.get("LEGAL_COMPANY_NAME") or "-------").strip(),
+    LEGAL_OWNER=(os.environ.get("LEGAL_OWNER") or "-------").strip(),
+    LEGAL_ADDRESS=(os.environ.get("LEGAL_ADDRESS") or "-------").strip(),
+    LEGAL_FAX=(os.environ.get("LEGAL_FAX") or "-------").strip(),
+    LEGAL_REGISTER=(os.environ.get("LEGAL_REGISTER") or "-------").strip(),
+    LEGAL_TAX_NUMBER=(os.environ.get("LEGAL_TAX_NUMBER") or "-------").strip(),
+    LEGAL_VAT_ID=(os.environ.get("LEGAL_VAT_ID") or "-------").strip(),
+    VAT_RATE_DISPLAY=(os.environ.get("VAT_RATE_DISPLAY") or "-------").strip(),
+    CASH_REGISTER_NUMBER=(os.environ.get("CASH_REGISTER_NUMBER") or "-------").strip(),
+    TSE_SERIAL_NUMBER=(os.environ.get("TSE_SERIAL_NUMBER") or "-------").strip(),
     VENUE_TIMEZONE=os.environ.get("VENUE_TIMEZONE", "Europe/Berlin").strip() or "Europe/Berlin",
     VENUE_HOURS_MON=os.environ.get("VENUE_HOURS_MON", "11:00-14:00,17:00-23:00"),
     VENUE_HOURS_TUE=os.environ.get("VENUE_HOURS_TUE", ""),
@@ -96,19 +96,17 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=(
-        os.environ.get("COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
-        or (
-            not os.environ.get("COOKIE_SECURE")
-            and (
-                bool(os.environ.get("RENDER") or os.environ.get("WEBSITE_HOSTNAME"))
-                or os.environ.get("PUBLIC_BASE_URL", "").strip().lower().startswith("https://")
-            )
-        )
+        bool(os.environ.get("RENDER") or os.environ.get("WEBSITE_HOSTNAME"))
+        or os.environ.get("PUBLIC_BASE_URL", "").strip().lower().startswith("https://")
+        or os.environ.get("COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
     ),
 )
 try:
-    _trusted_proxy_count = max(0, int(os.environ.get("TRUSTED_PROXY_COUNT", "0")))
+    _trusted_proxy_count = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
+    if _trusted_proxy_count < 0:
+        raise ValueError("must not be negative")
 except (TypeError, ValueError):
+    app.logger.warning("Invalid TRUSTED_PROXY_COUNT; ignoring forwarded headers.")
     _trusted_proxy_count = 0
 if _trusted_proxy_count:
     app.wsgi_app = ProxyFix(
@@ -396,7 +394,7 @@ TRANSLATIONS = {
         'subtitle': 'Traditionelle griechische Küche im Herzen von München',
         'about_title': 'Taverna Yamas München',
         'about_text': 'Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.',
-        'address_label': 'Dollmannstraße 27, 81541 München',
+        'address_label': '-------',
         'menu_btn': 'Speisekarte öffnen',
         'menu_photos_btn': 'Speisekarte Fotos',
         'menu_title': 'Unsere Speisekarte',
@@ -414,7 +412,7 @@ TRANSLATIONS = {
         'reserve_success': 'Vielen Dank! Ihre Reservierung war erfolgreich.',
         'order_modal_title': 'Wählen Sie Ihre Bestellmethode',
         'pickup_title': 'Selbstabholung (-10%)',
-        'pickup_sub': 'Abholung in ca. 20–25 Min. Telefon: 089 4483787',
+        'pickup_sub': 'Abholung in ca. 20–25 Min. Telefon: -------',
         'partners_title': 'Oder über Lieferpartner:',
         'clipboard_copied': 'Bestellung in die Zwischenablage kopiert!',
         'delivery_info': 'Lieferinformationen',
@@ -437,9 +435,9 @@ TRANSLATIONS = {
         'contact_venue': 'Kontakt zum Restaurant',
         'contact_dev': 'Kontakt zum Entwickler',
         'legal_title': 'Impressum & Rechtliches (DSGVO)',
-        'legal_name': 'Taverna Yamas',
-        'legal_address': 'Dollmannstraße 27, 81541 München',
-        'legal_tax': 'Steuernummer: [eintragen]',
+        'legal_name': '-------',
+        'legal_address': '-------',
+        'legal_tax': 'Steuernummer: -------',
         'privacy_policy': 'Datenschutzerklärung',
         'dev_by': 'Developed by ili key'
     },
@@ -448,7 +446,7 @@ TRANSLATIONS = {
         'subtitle': 'Traditional Greek cuisine in the heart of Munich',
         'about_title': 'Taverna Yamas Munich',
         'about_text': 'Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.',
-        'address_label': 'Dollmannstraße 27, 81541 München',
+        'address_label': '-------',
         'menu_btn': 'Open Menu',
         'menu_photos_btn': 'Menu Photos',
         'menu_title': 'Our Menu',
@@ -466,7 +464,7 @@ TRANSLATIONS = {
         'reserve_success': 'Thank you! Your reservation was successful.',
         'order_modal_title': 'Select Ordering Method',
         'pickup_title': 'Self-Pickup (-10%)',
-        'pickup_sub': 'Ready in ~20–25 min. Phone: 089 4483787',
+        'pickup_sub': 'Ready in ~20–25 min. Phone: -------',
         'partners_title': 'Or via delivery partners:',
         'clipboard_copied': 'Order copied to clipboard!',
         'delivery_info': 'Delivery Information',
@@ -489,9 +487,9 @@ TRANSLATIONS = {
         'contact_venue': 'Contact Venue',
         'contact_dev': 'Contact Developer',
         'legal_title': 'Impressum & Legal Info',
-        'legal_name': 'Taverna Yamas',
-        'legal_address': 'Dollmannstraße 27, 81541 München',
-        'legal_tax': 'Steuernummer: [eintragen]',
+        'legal_name': '-------',
+        'legal_address': '-------',
+        'legal_tax': 'Steuernummer: -------',
         'privacy_policy': 'Privacy Policy (DSGVO)',
         'dev_by': 'Developed by ili key'
     },
@@ -500,7 +498,7 @@ TRANSLATIONS = {
         'subtitle': 'Традиционная греческая кухня в сердце Мюнхена',
         'about_title': 'Taverna Yamas München',
         'about_text': 'Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами, свежими кушаньями на гриле и уютной атмосферой в самом центре Мюнхена.',
-        'address_label': 'Dollmannstraße 27, 81541 München',
+        'address_label': '-------',
         'menu_btn': 'Открыть меню',
         'menu_photos_btn': 'Фото меню',
         'menu_title': 'Наше меню',
@@ -518,7 +516,7 @@ TRANSLATIONS = {
         'reserve_success': 'Спасибо! Бронирование успешное, мы с вами свяжемся в ближайшее время.',
         'order_modal_title': 'Выберите способ заказа',
         'pickup_title': 'Самовывоз (-10%)',
-        'pickup_sub': 'Готовность через ~20-25 мин. Телефон: 089 4483787',
+        'pickup_sub': 'Готовность через ~20-25 мин. Телефон: -------',
         'partners_title': 'Или через партнеров доставки:',
         'clipboard_copied': 'Состав заказа скопирован в буфер обмена!',
         'delivery_info': 'Информация о доставке',
@@ -541,9 +539,9 @@ TRANSLATIONS = {
         'contact_venue': 'Связь с заведением',
         'contact_dev': 'Связь с разработчиком',
         'legal_title': 'Impressum & Юр. информация (DSGVO)',
-        'legal_name': 'Taverna Yamas',
-        'legal_address': 'Dollmannstraße 27, 81541 München',
-        'legal_tax': 'Steuernummer: [eintragen]',
+        'legal_name': '-------',
+        'legal_address': '-------',
+        'legal_tax': 'Steuernummer: -------',
         'privacy_policy': 'Политика конфиденциальности (DSGVO)',
         'dev_by': 'Developed by ili key'
     }
@@ -792,9 +790,9 @@ LINKS = {
 }
 
 TRANSLATIONS = {
-    "de": {"title":"Taverna Yamas | Griechisches Restaurant in München", "subtitle":"Traditionelle griechische Küche im Herzen von München", "about_title":"Taverna Yamas München", "about_text":"Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Speisekarte öffnen", "menu_photos_btn":"Speisekarte Fotos", "menu_title":"Unsere Speisekarte", "order_btn":"Essen bestellen", "to_order":"Bestellen", "back_to_menu":"Zurück", "tables_btn":"🪑 Innen: 5/10 | Terrasse: 5/10 frei", "tables_edit":"Plätze bearbeiten", "tables_modal_title":"Tischreservierung & Verwaltung", "tables_info":"Innenbereich: 10 Tische (5 frei). Außen / Terrasse: 10 Tische (5 frei).", "date_label":"Datum", "time_label":"Uhrzeit", "persons_label":"Personenanzahl", "reserve_submit":"Verbindlich reservieren", "reserve_success":"Vielen Dank! Ihre Reservierung war erfolgreich.", "order_modal_title":"Wählen Sie Ihre Bestellmethode", "pickup_title":"Selbstabholung (-10%)", "pickup_sub":"Abholung in ca. 20–25 Min. Telefon: 089 4483787", "partners_title":"Oder über Lieferpartner:", "clipboard_copied":"Bestellung in die Zwischenablage kopiert!", "delivery_info":"Lieferinformationen", "min_order":"Mindestbestellwert:", "del_cost":"Lieferkosten:", "del_time":"Ca. Lieferzeit:", "min_unit":"Min.", "pcs_unit":"Stk.", "cart_title":"Warenkorb", "cart_empty":"Ihr Warenkorb ist leer", "total_sum":"Gesamtsumme:", "checkout_btn":"Bestellung absenden", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Editor-Werkzeuge umschalten", "block_btn":"+ Block", "hours_title":"Öffnungszeiten", "hours_mon":"Mo: Geschlossen", "hours_tue":"Di - Do: 11:00–14:00, 17:00–23:00", "hours_fri":"Fr - So: 11:00–23:00 (durchgehend)", "contact_venue":"Kontakt zum Restaurant", "contact_dev":"Kontakt zum Entwickler", "legal_title":"Impressum & Rechtliches (DSGVO)",     "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Datenschutzerklärung", "dev_by":"Developed by ili key", "reserve_btn": "Reservierung", "clear_cart_btn": "Warenkorb leeren", "sort_label": "Sortieren & Filtern", "cat_food": "Essen", "cat_drinks": "Getränke", "cat_sauces": "Soßen & Dip", "mode_food":"Essen", "mode_drinks":"Getränke", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Soßen"},
-    "en": {"title":"Taverna Yamas | Greek Restaurant in Munich", "subtitle":"Traditional Greek cuisine in the heart of Munich", "about_title":"Taverna Yamas Munich", "about_text":"Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Open Menu", "menu_photos_btn":"Menu Photos", "menu_title":"Our Menu", "order_btn":"Order Food", "to_order":"Order", "back_to_menu":"Back", "tables_btn":"🪑 Indoor: 5/10 | Terrace: 5/10 free", "tables_edit":"Edit seats", "tables_modal_title":"Table Reservation & Management", "tables_info":"Indoor: 10 tables (5 free). Terrace: 10 tables (5 free).", "date_label":"Date", "time_label":"Time", "persons_label":"Number of guests", "reserve_submit":"Book Table", "reserve_success":"Thank you! Your reservation was successful.", "order_modal_title":"Select Ordering Method", "pickup_title":"Self-Pickup (-10%)", "pickup_sub":"Ready in ~20–25 min. Phone: 089 4483787", "partners_title":"Or via delivery partners:", "clipboard_copied":"Order copied to the clipboard!", "delivery_info":"Delivery Information", "min_order":"Min. order:", "del_cost":"Delivery fee:", "del_time":"Est. delivery time:", "min_unit":"min", "pcs_unit":"pcs", "cart_title":"Cart", "cart_empty":"Your cart is empty", "total_sum":"Total:", "checkout_btn":"Send Order", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Toggle Editor Tools", "block_btn":"+ Block", "hours_title":"Opening Hours", "hours_mon":"Mon: Closed", "hours_tue":"Tue - Thu: 11:00–14:00, 17:00–23:00", "hours_fri":"Fri - Sun: 11:00–23:00 (non-stop)", "contact_venue":"Contact Venue", "contact_dev":"Contact Developer", "legal_title":"Impressum & Legal Info", "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Privacy Policy (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Food", "mode_drinks":"Drinks", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Sauces"},
-    "ru": {"title":"Taverna Yamas | Греческий ресторан в Мюнхене", "subtitle":"Традиционная греческая кухня в сердце Мюнхена", "about_title":"Taverna Yamas München", "about_text":"Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами и уютной атмосферой в самом центре Мюнхена.", "address_label":"Dollmannstraße 27, 81541 München", "menu_btn":"Открыть меню", "menu_photos_btn":"Фото меню", "menu_title":"Наше меню", "order_btn":"Заказать еду", "to_order":"Заказать", "back_to_menu":"Назад", "tables_btn":"🪑 В зале: 5/10 | Терраса: 5/10 свободно", "tables_edit":"Изменить места", "tables_modal_title":"Бронирование столика и управление", "tables_info":"В зале: 10 столов (свободно 5). На террасе: 10 столов (свободно 5).", "date_label":"Дата", "time_label":"Время", "persons_label":"Количество гостей", "reserve_submit":"Забронировать столик", "reserve_success":"Спасибо! Бронирование успешно.", "order_modal_title":"Выберите способ заказа", "pickup_title":"Самовывоз (-10%)", "pickup_sub":"Готовность через ~20–25 мин. Телефон: 089 4483787", "partners_title":"Или через партнеров доставки:", "clipboard_copied":"Заказ скопирован в буфер обмена!", "delivery_info":"Информация о доставке", "min_order":"Мин. сумма:", "del_cost":"Стоимость доставки:", "del_time":"Время доставки:", "min_unit":"мин", "pcs_unit":"шт.", "cart_title":"Корзина заказа", "cart_empty":"Корзина пуста", "total_sum":"Итого к оплате:", "checkout_btn":"Оформить заказ", "sidebar_header":"Информация и Impressum", "toggle_tools":"🛠️ Включить/Выключить инструменты", "block_btn":"+ Блок", "hours_title":"График работы", "hours_mon":"Пн: Закрыто", "hours_tue":"Вт - Чт: 11:00–14:00, 17:00–23:00", "hours_fri":"Пт - Вс: 11:00–23:00 (без перерыва)", "contact_venue":"Связь с заведением", "contact_dev":"Связь с разработчиком", "legal_title":"Impressum & Юр. информация (DSGVO)", "legal_name":"Taverna Yamas", "legal_address":"Dollmannstraße 27, 81541 München", "legal_tax":"Steuernummer: [eintragen]", "privacy_policy":"Политика конфиденциальности (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Еда", "mode_drinks":"Напитки", "mode_pizza":"Пицца", "mode_pasta":"Паста", "mode_sauces":"Соусы"},
+    "de": {"title":"Taverna Yamas | Griechisches Restaurant in München", "subtitle":"Traditionelle griechische Küche im Herzen von München", "about_title":"Taverna Yamas München", "about_text":"Willkommen in der Taverna Yamas! Genießen Sie authentische griechische Spezialitäten, frisch zubereitete Grillgerichte und erlesene Weine in gemütlicher Atmosphäre im Herzen von München.", "address_label":"-------", "menu_btn":"Speisekarte öffnen", "menu_photos_btn":"Speisekarte Fotos", "menu_title":"Unsere Speisekarte", "order_btn":"Essen bestellen", "to_order":"Bestellen", "back_to_menu":"Zurück", "tables_btn":"🪑 Innen: 5/10 | Terrasse: 5/10 frei", "tables_edit":"Plätze bearbeiten", "tables_modal_title":"Tischreservierung & Verwaltung", "tables_info":"Innenbereich: 10 Tische (5 frei). Außen / Terrasse: 10 Tische (5 frei).", "date_label":"Datum", "time_label":"Uhrzeit", "persons_label":"Personenanzahl", "reserve_submit":"Verbindlich reservieren", "reserve_success":"Vielen Dank! Ihre Reservierung war erfolgreich.", "order_modal_title":"Wählen Sie Ihre Bestellmethode", "pickup_title":"Selbstabholung (-10%)", "pickup_sub":"Abholung in ca. 20–25 Min. Telefon: -------", "partners_title":"Oder über Lieferpartner:", "clipboard_copied":"Bestellung in die Zwischenablage kopiert!", "delivery_info":"Lieferinformationen", "min_order":"Mindestbestellwert:", "del_cost":"Lieferkosten:", "del_time":"Ca. Lieferzeit:", "min_unit":"Min.", "pcs_unit":"Stk.", "cart_title":"Warenkorb", "cart_empty":"Ihr Warenkorb ist leer", "total_sum":"Gesamtsumme:", "checkout_btn":"Bestellung absenden", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Editor-Werkzeuge umschalten", "block_btn":"+ Block", "hours_title":"Öffnungszeiten", "hours_mon":"Mo: Geschlossen", "hours_tue":"Di - Do: 11:00–14:00, 17:00–23:00", "hours_fri":"Fr - So: 11:00–23:00 (durchgehend)", "contact_venue":"Kontakt zum Restaurant", "contact_dev":"Kontakt zum Entwickler", "legal_title":"Impressum & Rechtliches (DSGVO)",     "legal_name":"-------", "legal_address":"-------", "legal_tax":"Steuernummer: -------", "privacy_policy":"Datenschutzerklärung", "dev_by":"Developed by ili key", "reserve_btn": "Reservierung", "clear_cart_btn": "Warenkorb leeren", "sort_label": "Sortieren & Filtern", "cat_food": "Essen", "cat_drinks": "Getränke", "cat_sauces": "Soßen & Dip", "mode_food":"Essen", "mode_drinks":"Getränke", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Soßen"},
+    "en": {"title":"Taverna Yamas | Greek Restaurant in Munich", "subtitle":"Traditional Greek cuisine in the heart of Munich", "about_title":"Taverna Yamas Munich", "about_text":"Welcome to Taverna Yamas! Enjoy authentic Greek specialties, freshly grilled dishes, and fine wines in a cozy atmosphere in the heart of Munich.", "address_label":"-------", "menu_btn":"Open Menu", "menu_photos_btn":"Menu Photos", "menu_title":"Our Menu", "order_btn":"Order Food", "to_order":"Order", "back_to_menu":"Back", "tables_btn":"🪑 Indoor: 5/10 | Terrace: 5/10 free", "tables_edit":"Edit seats", "tables_modal_title":"Table Reservation & Management", "tables_info":"Indoor: 10 tables (5 free). Terrace: 10 tables (5 free).", "date_label":"Date", "time_label":"Time", "persons_label":"Number of guests", "reserve_submit":"Book Table", "reserve_success":"Thank you! Your reservation was successful.", "order_modal_title":"Select Ordering Method", "pickup_title":"Self-Pickup (-10%)", "pickup_sub":"Ready in ~20–25 min. Phone: -------", "partners_title":"Or via delivery partners:", "clipboard_copied":"Order copied to the clipboard!", "delivery_info":"Delivery Information", "min_order":"Min. order:", "del_cost":"Delivery fee:", "del_time":"Est. delivery time:", "min_unit":"min", "pcs_unit":"pcs", "cart_title":"Cart", "cart_empty":"Your cart is empty", "total_sum":"Total:", "checkout_btn":"Send Order", "sidebar_header":"Information & Impressum", "toggle_tools":"🛠️ Toggle Editor Tools", "block_btn":"+ Block", "hours_title":"Opening Hours", "hours_mon":"Mon: Closed", "hours_tue":"Tue - Thu: 11:00–14:00, 17:00–23:00", "hours_fri":"Fri - Sun: 11:00–23:00 (non-stop)", "contact_venue":"Contact Venue", "contact_dev":"Contact Developer", "legal_title":"Impressum & Legal Info", "legal_name":"-------", "legal_address":"-------", "legal_tax":"Steuernummer: -------", "privacy_policy":"Privacy Policy (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Food", "mode_drinks":"Drinks", "mode_pizza":"Pizza", "mode_pasta":"Pasta", "mode_sauces":"Sauces"},
+    "ru": {"title":"Taverna Yamas | Греческий ресторан в Мюнхене", "subtitle":"Традиционная греческая кухня в сердце Мюнхена", "about_title":"Taverna Yamas München", "about_text":"Добро пожаловать в Таверну Ямас! Насладитесь аутентичными греческими блюдами и уютной атмосферой в самом центре Мюнхена.", "address_label":"-------", "menu_btn":"Открыть меню", "menu_photos_btn":"Фото меню", "menu_title":"Наше меню", "order_btn":"Заказать еду", "to_order":"Заказать", "back_to_menu":"Назад", "tables_btn":"🪑 В зале: 5/10 | Терраса: 5/10 свободно", "tables_edit":"Изменить места", "tables_modal_title":"Бронирование столика и управление", "tables_info":"В зале: 10 столов (свободно 5). На террасе: 10 столов (свободно 5).", "date_label":"Дата", "time_label":"Время", "persons_label":"Количество гостей", "reserve_submit":"Забронировать столик", "reserve_success":"Спасибо! Бронирование успешно.", "order_modal_title":"Выберите способ заказа", "pickup_title":"Самовывоз (-10%)", "pickup_sub":"Готовность через ~20–25 мин. Телефон: -------", "partners_title":"Или через партнеров доставки:", "clipboard_copied":"Заказ скопирован в буфер обмена!", "delivery_info":"Информация о доставке", "min_order":"Мин. сумма:", "del_cost":"Стоимость доставки:", "del_time":"Время доставки:", "min_unit":"мин", "pcs_unit":"шт.", "cart_title":"Корзина заказа", "cart_empty":"Корзина пуста", "total_sum":"Итого к оплате:", "checkout_btn":"Оформить заказ", "sidebar_header":"Информация и Impressum", "toggle_tools":"🛠️ Включить/Выключить инструменты", "block_btn":"+ Блок", "hours_title":"График работы", "hours_mon":"Пн: Закрыто", "hours_tue":"Вт - Чт: 11:00–14:00, 17:00–23:00", "hours_fri":"Пт - Вс: 11:00–23:00 (без перерыва)", "contact_venue":"Связь с заведением", "contact_dev":"Связь с разработчиком", "legal_title":"Impressum & Юр. информация (DSGVO)", "legal_name":"-------", "legal_address":"-------", "legal_tax":"Steuernummer: -------", "privacy_policy":"Политика конфиденциальности (DSGVO)", "dev_by":"Developed by ili key", "mode_food":"Еда", "mode_drinks":"Напитки", "mode_pizza":"Пицца", "mode_pasta":"Паста", "mode_sauces":"Соусы"},
         "mode_food": "Essen",
         "mode_drinks": "Getränke",
         "mode_pizza": "Pizza",
@@ -838,12 +836,12 @@ def inject_globals():
     legal_company_name = (app.config["LEGAL_COMPANY_NAME"] or "").strip()
     if legal_company_name.strip("[] ").casefold() == "firma / betreiber eintragen":
         legal_company_name = ""
-    translations["legal_name"] = legal_company_name or "Taverna Yamas"
+    translations["legal_name"] = legal_company_name or "-------"
     translations["legal_address"] = (
-        app.config["LEGAL_ADDRESS"] or "[Vollständige Geschäftsanschrift eintragen]"
+        app.config["LEGAL_ADDRESS"] or "-------"
     )
     translations["pickup_sub"] = translations["pickup_sub"].replace(
-        "089 4483787", app.config["VENUE_PHONE"]
+        "-------", app.config["VENUE_PHONE"]
     )
     available_items = MenuItem.query.filter_by(is_available=True).order_by(MenuItem.id).all()
     items_by_name = {}
@@ -961,13 +959,23 @@ def inject_globals():
         menu.extend(extra_items)
 
     links = dict(LINKS)
-    links["phone"] = "tel:" + app.config["VENUE_PHONE"].replace(" ", "")
-    maps_query = quote_plus(app.config["VENUE_ADDRESS"])
+    venue_phone = app.config["VENUE_PHONE"]
+    venue_address = app.config["VENUE_ADDRESS"]
+    links["phone"] = (
+        "tel:" + venue_phone.replace(" ", "")
+        if venue_phone and venue_phone != "-------"
+        else "#"
+    )
+    maps_query = quote_plus(venue_address)
     links["maps"] = app.config["GOOGLE_MAPS_URL"] or (
         f"https://www.google.com/maps/dir/?api=1&destination={maps_query}"
+        if venue_address and venue_address != "-------"
+        else "#"
     )
     links["maps_embed"] = app.config["GOOGLE_MAPS_EMBED_URL"] or (
         f"https://www.google.com/maps?q={maps_query}&output=embed"
+        if venue_address and venue_address != "-------"
+        else ""
     )
     return {
         "t": translations,
@@ -1835,12 +1843,12 @@ DEMO_NOTIFY_EMAIL = (
 
 def _send_demo_email(subject: str, body: str, recipient: str = DEMO_NOTIFY_EMAIL) -> tuple[bool, str, str]:
     if not recipient.strip():
-        return False, "unconfigured", "Set DEMO_NOTIFY_EMAIL or VENUE_EMAIL."
+        return False, "unconfigured", "Email recipient is not configured."
     resend_key = os.environ.get("RESEND_API_KEY", "").strip()
     if resend_key:
         resend_from = os.environ.get("RESEND_FROM", "").strip()
         if not resend_from:
-            return False, "unconfigured", "Set RESEND_FROM to a verified sender address."
+            return False, "unconfigured", "Email sender is not configured."
         try:
             resp = requests.post(
                 "https://api.resend.com/emails",
@@ -1858,13 +1866,11 @@ def _send_demo_email(subject: str, body: str, recipient: str = DEMO_NOTIFY_EMAIL
             )
             if 200 <= resp.status_code < 300:
                 return True, "resend", ""
-            err_msg = f"Resend HTTP {resp.status_code}: {resp.text[:200]}"
-            app.logger.warning("Demo Resend send failed: %s", err_msg)
-            return False, "resend", err_msg
+            app.logger.warning("Demo Resend send failed with HTTP %s.", resp.status_code)
+            return False, "resend", "Email provider rejected the message."
         except Exception as exc:
-            err_msg = str(exc)[:200]
-            app.logger.warning("Demo Resend exception: %s", err_msg)
-            return False, "resend", err_msg
+            app.logger.warning("Demo Resend exception (%s).", type(exc).__name__)
+            return False, "resend", "Email delivery failed."
 
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
     if smtp_host:
@@ -1896,11 +1902,10 @@ def _send_demo_email(subject: str, body: str, recipient: str = DEMO_NOTIFY_EMAIL
                     server.send_message(msg)
             return True, "smtp", ""
         except Exception as exc:
-            err_msg = str(exc)[:200]
-            app.logger.warning("Demo SMTP send failed: %s", err_msg)
-            return False, "smtp", err_msg
+            app.logger.warning("Demo SMTP send failed (%s).", type(exc).__name__)
+            return False, "smtp", "Email delivery failed."
 
-    return False, "unconfigured", "Set RESEND_API_KEY or SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD for live email delivery."
+    return False, "unconfigured", "No email delivery provider is configured."
 
 @app.post("/api/demo/notify")
 def demo_notify():
@@ -1919,10 +1924,10 @@ def demo_notify():
     subject = f"[Taverna Yamas Demo] {'Tischreservierung' if kind == 'reservation' else 'Selbstabholung (-10%)'}"
     body = summary or f"Demo event ({kind}) received at {datetime.now(timezone.utc).isoformat()}"
     email_sent, channel, error_detail = _send_demo_email(subject, body, recipient)
-    app.logger.info("Demo notify (%s) -> %s | sent=%s via %s", kind, recipient, email_sent, channel)
+    app.logger.info("Demo notify (%s) | sent=%s via %s", kind, email_sent, channel)
     return jsonify(
         ok=email_sent,
-        recipient=recipient,
+        recipient_configured=bool(recipient),
         email_sent=email_sent,
         channel=channel,
         subject=subject,

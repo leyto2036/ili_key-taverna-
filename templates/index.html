@@ -663,15 +663,18 @@
                 </a>
                 <div class="collapse show mt-2" id="legalCollapse">
                     <div class="p-2 bg-dark rounded border border-secondary small text-light">
-                        <strong class="text-warning d-block mb-1">{{ t.legal_name }}</strong>
-                        <span class="d-block mb-1"><i class="fas fa-user-tie me-1"></i> Inhaber / Verantwortlich: {{ legal_owner or '[Name des Inhabers eintragen]' }}</span>
-                        <span class="d-block mb-1"><i class="fas fa-location-dot me-1"></i> {{ legal_address or t.legal_address }}</span>
-                        <span class="d-block mb-1"><i class="fas fa-phone me-1"></i> Tel.: {{ venue_phone or '[Telefon eintragen]' }}</span>
-                        <span class="d-block mb-1"><i class="fas fa-fax me-1"></i> Fax: {{ legal_fax or '[Fax eintragen]' }}</span>
-                        <span class="d-block mb-1"><i class="fas fa-envelope me-1"></i> {{ venue_email or '[E-Mail eintragen]' }}</span>
-                        {% if legal_register %}<span class="d-block mb-1">Registergericht / Nummer: {{ legal_register }}</span>{% endif %}
-                        <span class="d-block text-warning mb-1">Steuernummer: {{ legal_tax_number or '[eintragen]' }}</span>
-                        {% if legal_vat_id %}<span class="d-block mb-1">USt-IdNr.: {{ legal_vat_id }}</span>{% endif %}
+                        <strong class="text-warning d-block mb-1">{{ t.legal_name or '-------' }}</strong>
+                        <span class="d-block mb-1"><i class="fas fa-user-tie me-1"></i> Inhaber / Verantwortlich: {{ legal_owner or '-------' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-location-dot me-1"></i> {{ legal_address or '-------' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-phone me-1"></i> Tel.: {{ venue_phone or '-------' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-fax me-1"></i> Fax: {{ legal_fax or '-------' }}</span>
+                        <span class="d-block mb-1"><i class="fas fa-envelope me-1"></i> {{ venue_email or '-------' }}</span>
+                        <span class="d-block mb-1">Registergericht / Nummer: {{ legal_register or '-------' }}</span>
+                        <span class="d-block text-warning mb-1">Steuernummer: {{ legal_tax_number or '-------' }}</span>
+                        <span class="d-block mb-1">USt-IdNr.: {{ legal_vat_id or '-------' }}</span>
+                        <span class="d-block mb-1">MwSt.-Satz: {{ vat_rate_display or '-------' }}</span>
+                        <span class="d-block mb-1">Kassenseriennummer: {{ cash_register_number or '-------' }}</span>
+                        <span class="d-block mb-1">TSE-Seriennummer: {{ tse_serial_number or '-------' }}</span>
                         <span class="d-block text-info border-top border-secondary pt-1 mt-1">{{ t.privacy_policy }}</span>
                     </div>
                 </div>

@@ -29,3 +29,18 @@ backups/
 instance/*.db
 *.sqlite3
 taverna.db
+
+# Local data, credentials, and editor artifacts must never be committed.
+*.db
+*.db-*
+*.sqlite
+*.sqlite3-*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.key
+*.pem
+*.p12
+*.pfx
